@@ -11,7 +11,6 @@ Public Interface IActivityPubInboxActionHandler
     Function UpdateRemoteActorAsync(actor As RemoteActor,
                                     cancellationToken As CancellationToken) As Task
 
-
     ''' <summary>
     ''' Mark Pandacap's follower record as either accepted or not.
     ''' </summary>

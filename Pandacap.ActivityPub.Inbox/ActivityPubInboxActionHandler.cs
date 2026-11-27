@@ -338,59 +338,52 @@ namespace Pandacap.ActivityPub.Inbox
 
                 await pandacapDbContext.SaveChangesAsync(cancellationToken);
             }
-            else
+            else if (follow != null
+                && ActivityPubInboxAddressingFilter.IsIncludedInInbox(remotePost, follow))
             {
-                if (follow != null
-                    && ActivityPubInboxAddressingFilter.IsIncludedInInbox(remotePost, follow))
+                // This is a public post from a user we follow that does not address specific actors other than the Pandacap user.
+                // Add it to the inbox.
+
+                follow.PreferredUsername = remotePost.AttributedTo.PreferredUsername;
+                follow.Url = remotePost.AttributedTo.Url;
+                follow.IconUrl = remotePost.AttributedTo.IconUrl;
+
+                string id = remotePost.Id;
+
+                // Do not add the post to the inbox if it's already there.
+
+                int existing = await pandacapDbContext.InboxActivityStreamsPosts
+                    .Where(p => p.ObjectId == id)
+                    .Where(p => p.PostedBy.Id == sendingActor.Id)
+                    .CountAsync(cancellationToken);
+                if (existing > 0)
+                    return;
+
+                pandacapDbContext.InboxActivityStreamsPosts.Add(new InboxActivityStreamsPost
                 {
-                    // This is a public post from a user we follow that does not address specific actors other than the Pandacap user.
-                    // Add it to the inbox.
-
-                    follow.PreferredUsername = remotePost.AttributedTo.PreferredUsername;
-                    follow.Url = remotePost.AttributedTo.Url;
-                    follow.IconUrl = remotePost.AttributedTo.IconUrl;
-
-                    string attributedTo = remotePost.AttributedTo.Id;
-                    if (attributedTo != sendingActor.Id)
-                        return;
-
-                    string id = remotePost.Id;
-
-                    // Do not add the post to the inbox if it's already there.
-
-                    int existing = await pandacapDbContext.InboxActivityStreamsPosts
-                        .Where(p => p.ObjectId == id)
-                        .Where(p => p.PostedBy.Id == sendingActor.Id)
-                        .CountAsync(cancellationToken);
-                    if (existing > 0)
-                        return;
-
-                    pandacapDbContext.InboxActivityStreamsPosts.Add(new InboxActivityStreamsPost
+                    Id = Guid.NewGuid(),
+                    ObjectId = id,
+                    Author = new InboxActivityStreamsPost.User
                     {
-                        Id = Guid.NewGuid(),
-                        ObjectId = id,
-                        Author = new InboxActivityStreamsPost.User
-                        {
-                            Id = sendingActor.Id,
-                            Username = sendingActor.PreferredUsername,
-                            Usericon = sendingActor.IconUrl
-                        },
-                        PostedBy = new InboxActivityStreamsPost.User
-                        {
-                            Id = sendingActor.Id,
-                            Username = sendingActor.PreferredUsername,
-                            Usericon = sendingActor.IconUrl
-                        },
-                        PostedAt = remotePost.PostedAt,
-                        Summary = remotePost.Summary,
-                        Sensitive = remotePost.Sensitive,
-                        Name = remotePost.Name,
-                        Content = remotePost.SanitizedContent,
-                        Attachments = await CollectAttachmentsAsync(remotePost, sendingActor, cancellationToken).ToListAsync(cancellationToken)
-                    });
+                        Id = sendingActor.Id,
+                        Username = sendingActor.PreferredUsername,
+                        Usericon = sendingActor.IconUrl
+                    },
+                    PostedBy = new InboxActivityStreamsPost.User
+                    {
+                        Id = sendingActor.Id,
+                        Username = sendingActor.PreferredUsername,
+                        Usericon = sendingActor.IconUrl
+                    },
+                    PostedAt = remotePost.PostedAt,
+                    Summary = remotePost.Summary,
+                    Sensitive = remotePost.Sensitive,
+                    Name = remotePost.Name,
+                    Content = remotePost.SanitizedContent,
+                    Attachments = await CollectAttachmentsAsync(remotePost, sendingActor, cancellationToken).ToListAsync(cancellationToken)
+                });
 
-                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
-                }
+                await pandacapDbContext.SaveChangesAsync(cancellationToken);
             }
         }
 
