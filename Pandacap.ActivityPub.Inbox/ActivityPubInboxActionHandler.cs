@@ -22,6 +22,12 @@ namespace Pandacap.ActivityPub.Inbox
             RemoteActor sendingActor,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
+            // Collect all attachments on a remote ActivityPub post,
+            // so they can be attached as images to the copy of the post in Pandacap's inbox.
+
+            // Pandacap will not store images from a remote post unless it is following the actor
+            // _and_ has the "ignore images" flag turned off for that actor.
+
             int count = await pandacapDbContext.ActivityPubFollows
                 .Where(f => f.ActorId == sendingActor.Id && f.IgnoreImages == false)
                 .CountAsync(cancellationToken);
@@ -41,6 +47,16 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task UpdateRemoteActorAsync(RemoteActor actor, CancellationToken cancellationToken)
         {
+            // Update the Follower and Follow records (if any) for this actor.
+
+            // Follow records are visible to the public (they're all listed in
+            // the ActivityPub following collection, even if they're hidden in
+            // the web UI), so the actor's name, URL, and icon should be kept
+            // up to date.
+
+            // Inbox URLs are used to send new posts to followers and to send
+            // deletion notifications to all known servers.
+
             await foreach (var follower in pandacapDbContext.ActivityPubFollowers
                 .Where(f => f.ActorId == actor.Id)
                 .AsAsyncEnumerable())
@@ -68,6 +84,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task MarkFollowerAsync(string followId, string actorId, bool accepted, CancellationToken cancellationToken)
         {
+            // Indicate that this follow request was either accepted or not accepted.
+
             var follows = await pandacapDbContext.ActivityPubFollows
                 .Where(f => f.ActorId == actorId)
                 .ToListAsync(cancellationToken);
@@ -81,6 +99,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task RecordFollowAsync(string followActivityId, RemoteActor actor, CancellationToken cancellationToken)
         {
+            // Record this ActivityPub actor as one of our followers, so we can send them new posts.
+
             var existing = await pandacapDbContext.ActivityPubFollowers
                 .Where(f => f.ActorId == actor.Id)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -99,6 +119,12 @@ namespace Pandacap.ActivityPub.Inbox
                 });
             }
 
+            // Queue an Accept notification to be sent to this actor.
+            // (Pandacap automatically approves all ActivityPub followers.)
+
+            // This Accept activity must contain the entire Follow activity, not just its ID
+            // (needed for Pixelfed compatibility, late 2026).
+
             pandacapDbContext.ActivityPubOutboundActivities.Add(new ActivityPubOutboundActivity
             {
                 Id = Guid.NewGuid(),
@@ -114,6 +140,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task EraseFollowAsync(string actorId, CancellationToken cancellationToken)
         {
+            // Remove this ActivityPub actor from the list of users who follow us.
+
             await foreach (var follower in pandacapDbContext.ActivityPubFollowers
                 .Where(f => f.ActorId == actorId)
                 .AsAsyncEnumerable()
@@ -127,6 +155,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task RecordInteractionAsync(string activityId, string interactedWithId, string actorId, string activityType, CancellationToken cancellationToken)
         {
+            // Record an interaction with a post in a minimal way, so that it appears in the Notifications section.
+
             pandacapDbContext.PostActivities.Add(new()
             {
                 Id = activityId,
@@ -141,6 +171,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task EraseInteractionAsync(string activityId, string actorId, CancellationToken cancellationToken)
         {
+            // Remove the minimal post interaction record (i.e. if the interaction, e.g. a repost, was deleted / revoked).
+
             var postActivities = await pandacapDbContext.PostActivities
                 .Where(a => a.Id == activityId)
                 .Where(a => a.ActorId == actorId)
@@ -152,6 +184,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task RecordAnnouncementAsync(RemoteActor announcingActor, string announceActivityId, string objectId, CancellationToken cancellationToken)
         {
+            // Check whether the actor doing the repost is one which Pandacap follows.
+
             var follow = await pandacapDbContext.ActivityPubFollows
                  .Where(f => f.ActorId == announcingActor.Id)
                  .FirstOrDefaultAsync(cancellationToken);
@@ -159,11 +193,20 @@ namespace Pandacap.ActivityPub.Inbox
             if (follow == null)
                 return;
 
+            // Download the remote ActivityPub post from its original server.
+
             var remotePost = await activityPubRemotePostService.FetchPostAsync(objectId, CancellationToken.None);
+
+            // Determine whether we should include this post in the inbox.
 
             bool include = remotePost.Attachments.Length > 0
                 ? follow.IncludeImageShares == true
                 : follow.IncludeTextShares == true;
+
+            // If the actor doing the repost is a Group (e.g. a Lemmy community), always include it.
+
+            // Note that following a community from Pandacap is not the intended way of interacting with Lemmy.
+            // Lemmy communities can be bookmarked and viewed in the Communities section of Pandacap.
 
             var groups = remotePost.To
                 .OfType<RemoteAddressee.Actor>()
@@ -175,6 +218,12 @@ namespace Pandacap.ActivityPub.Inbox
 
             if (!include)
                 return;
+
+            // Add the post to the inbox.
+
+            // Pandacap determines whether to put the post in the Shares section based on whether
+            // its original author is the same as the user reposting it, so self-reposts can end
+            // up in the other sections.
 
             var originalActor = remotePost.AttributedTo;
 
@@ -208,6 +257,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task EraseAnnouncementAsync(string announceId, string actorId, CancellationToken cancellationToken)
         {
+            // Remove any Pandacap inbox entry (dismissed or not) of a particular actor reposting a particular post.
+
             var announcements = await pandacapDbContext.InboxActivityStreamsPosts
                 .Where(a => a.AnnounceId == announceId)
                 .Where(a => a.PostedBy.Id == actorId)
@@ -219,14 +270,20 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task RecordPostAsync(RemoteActor sendingActor, RemotePost remotePost, CancellationToken cancellationToken)
         {
+            // Make sure that the ActivityPub user sending the activity is also the listed author of the post.
+
             if (remotePost.AttributedTo.Id != sendingActor.Id)
                 return;
+
+            // Update the follow record (if any) to record that this user is active, which will make them appear in the Following UI.
 
             var follow = await pandacapDbContext.ActivityPubFollows
                 .Where(f => f.ActorId == remotePost.AttributedTo.Id)
                 .FirstOrDefaultAsync(cancellationToken);
 
             follow?.UpdateLastActive(remotePost.PostedAt);
+
+            // Check whether this post is a mention addressed to Pandacap and/or a reply to another known post (local or remote).
 
             string? inReplyTo = await remotePost.InReplyTo
                 .ToAsyncEnumerable()
@@ -238,6 +295,9 @@ namespace Pandacap.ActivityPub.Inbox
 
             if (inReplyTo != null)
             {
+                // This is a reply to a known post, so it should be shown in Notifications
+                // and (at least in some cases) under the original post.
+
                 pandacapDbContext.RemoteActivityPubReplies.Add(new()
                 {
                     Id = Guid.NewGuid(),
@@ -257,6 +317,11 @@ namespace Pandacap.ActivityPub.Inbox
             }
             else if (isMention)
             {
+                // This is not a reply, but it is addressed to the Pandacap user (likely an @-mention).
+
+                // Store it as a "remote addressed post" so it can be shown to the Pandacap user and
+                // appears in Notifications.
+
                 pandacapDbContext.RemoteActivityPubAddressedPosts.Add(new()
                 {
                     Id = Guid.NewGuid(),
@@ -278,6 +343,9 @@ namespace Pandacap.ActivityPub.Inbox
                 if (follow != null
                     && ActivityPubInboxAddressingFilter.IsIncludedInInbox(remotePost, follow))
                 {
+                    // This is a public post from a user we follow that does not address specific actors other than the Pandacap user.
+                    // Add it to the inbox.
+
                     follow.PreferredUsername = remotePost.AttributedTo.PreferredUsername;
                     follow.Url = remotePost.AttributedTo.Url;
                     follow.IconUrl = remotePost.AttributedTo.IconUrl;
@@ -287,6 +355,8 @@ namespace Pandacap.ActivityPub.Inbox
                         return;
 
                     string id = remotePost.Id;
+
+                    // Do not add the post to the inbox if it's already there.
 
                     int existing = await pandacapDbContext.InboxActivityStreamsPosts
                         .Where(p => p.ObjectId == id)
@@ -340,6 +410,16 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task UpdatePostAsync(RemoteActor actor, RemotePost remotePost, CancellationToken cancellationToken)
         {
+            // For simplicity, ActivityPub posts in the Inbox keep their original form,
+            // although when the Pandacap user clicks on them, the post will be re-fetched from the server for display.
+
+            // Posts in Favorites keep the form they had when they were added to Favorites,
+            // in keeping with Pandacap's general prohibition on publicly exposing other users'
+            // content without an admin taking action, as they did when adding it to Favorites
+            // in the first place. (An exception is made for a user's name and profile image.)
+
+            // Mentions and replies, however, are updated when an update is received.
+
             if (remotePost.AttributedTo.Id != actor.Id)
                 return;
 
@@ -382,6 +462,8 @@ namespace Pandacap.ActivityPub.Inbox
 
         public async Task ErasePostAsync(string actorId, string deletedObjectId, CancellationToken cancellationToken)
         {
+            // Remove all known copies of a remote ActivityPub post - mentions, replies, favorites, and inbox items.
+
             var inboxPosts = await pandacapDbContext.InboxActivityStreamsPosts
                 .Where(post => post.ObjectId == deletedObjectId)
                 .Where(post => post.Author.Id == actorId)
