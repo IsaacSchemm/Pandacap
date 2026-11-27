@@ -43,6 +43,10 @@ type internal ActivityPubRemoteActorService(
                 |> list "https://www.w3.org/ns/activitystreams#endpoints"
                 |> combine "https://www.w3.org/ns/activitystreams#sharedInbox"
                 |> first node_id
+            Outbox =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#outbox"
+                |> first node_id
             Following =
                 object
                 |> list "https://www.w3.org/ns/activitystreams#following"
@@ -102,47 +106,33 @@ type internal ActivityPubRemoteActorService(
                 |> JObject.Parse
                 |> expansionService.ExpandFirst
 
-            // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
-            // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
-
-            let items =
-                object
-                |> list "https://www.w3.org/ns/activitystreams#items"
-                |> combine "@list"
-                |> Seq.map node_id
-                |> Seq.toList
-
-            yield! items
-
-            let next =
-                object
-                |> list "https://www.w3.org/ns/activitystreams#next"
-                |> first node_id
-
-            if items <> [] && not (isNull next) then
-                yield! fetchListPage next
-        with ex when is404 ex -> ()
-    }
-
-    let fetchList (url: string) = asyncSeq {
-        let! cancellationToken = Async.CancellationToken
-
-        try
-            let uri = new Uri(url)
-            let! json = requestHandler.GetJsonAsync(uri, cancellationToken) |> Async.AwaitTask
-
-            let object =
-                json
-                |> JObject.Parse
-                |> expansionService.ExpandFirst
-
-            let first =
+            let firstPage =
                 object
                 |> list "https://www.w3.org/ns/activitystreams#first"
                 |> first node_id
 
-            if not (isNull first) then
-                yield! fetchListPage first
+            if not (isNull firstPage) then
+                yield! fetchListPage firstPage
+            else
+                // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
+                // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
+
+                let items =
+                    object
+                    |> list "https://www.w3.org/ns/activitystreams#items"
+                    |> combine "@list"
+                    //|> Seq.map node_id
+                    |> Seq.toList
+
+                yield! items
+
+                let next =
+                    object
+                    |> list "https://www.w3.org/ns/activitystreams#next"
+                    |> first node_id
+
+                if items <> [] && not (isNull next) then
+                    yield! fetchListPage next
         with ex when is404 ex -> ()
     }
 
@@ -182,10 +172,27 @@ type internal ActivityPubRemoteActorService(
 
         member _.FetchFollowersAsync(actor) = asyncSeq {
             if not (isNull actor.Followers) then
-                yield! fetchList actor.Followers
+                for obj in fetchListPage actor.Followers do
+                    node_id obj
         }
 
         member _.FetchFollowingAsync(actor) = asyncSeq {
             if not (isNull actor.Following) then
-                yield! fetchList actor.Following
+                for obj in fetchListPage actor.Following do
+                    node_id obj
+        }
+
+        member _.FetchOutboxAsync(actor) = asyncSeq {
+            if not (isNull actor.Outbox) then
+                for obj in fetchListPage actor.Outbox do
+                    let targets =
+                        obj
+                        |> list "https://www.w3.org/ns/activitystreams#object"
+                        |> Seq.map node_id
+
+                    for target in targets do
+                        match node_type obj with
+                        | ["https://www.w3.org/ns/activitystreams#Create"] -> Create target
+                        | ["https://www.w3.org/ns/activitystreams#Announce"] -> Announce target
+                        | _ -> ()
         }

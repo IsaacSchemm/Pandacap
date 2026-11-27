@@ -10,6 +10,7 @@
     <Compile Include="RemoteActor.fs" />
     <Compile Include="RemoteAddressee.fs" />
     <Compile Include="RemotePost.fs" />
+    <Compile Include="RemoteOutboxItem.fs" />
   </ItemGroup>
 
   <ItemGroup>
