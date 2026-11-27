@@ -5,6 +5,8 @@ type RemoteActor = {
     Id: string
     Inbox: string
     SharedInbox: string
+    Following: string
+    Followers: string
     PreferredUsername: string
     Name: string
     Summary: string

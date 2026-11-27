@@ -10,4 +10,8 @@ Public Interface IActivityPubRemoteActorService
 
     Function FetchAddresseesAsync(urls As IEnumerable(Of String),
                                   cancellationToken As CancellationToken) As Task(Of RemoteAddressee())
+
+    Function FetchFollowersAsync(actor As RemoteActor) As IAsyncEnumerable(Of String)
+
+    Function FetchFollowingAsync(actor As RemoteActor) As IAsyncEnumerable(Of String)
 End Interface

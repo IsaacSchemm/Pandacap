@@ -5,6 +5,7 @@ open System.Net
 open System.Net.Http
 open System.Threading
 open System.Threading.Tasks
+open FSharp.Control
 open Newtonsoft.Json.Linq
 open Pandacap.ActivityPub.JsonLd.Interfaces
 open Pandacap.ActivityPub.RemoteObjects.Interfaces
@@ -42,6 +43,14 @@ type internal ActivityPubRemoteActorService(
                 |> list "https://www.w3.org/ns/activitystreams#endpoints"
                 |> combine "https://www.w3.org/ns/activitystreams#sharedInbox"
                 |> first node_id
+            Following =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#following"
+                |> first node_id
+            Followers =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#followers"
+                |> first node_id
             PreferredUsername =
                 object
                 |> list "https://www.w3.org/ns/activitystreams#preferredUsername"
@@ -73,6 +82,68 @@ type internal ActivityPubRemoteActorService(
                 |> combine "https://w3id.org/security#publicKeyPem"
                 |> first node_value
         }
+    }
+
+    let rec is404 (exn: exn) =
+        match exn with
+        | :? HttpRequestException as ex when ex.StatusCode = Nullable HttpStatusCode.NotFound -> true
+        | :? AggregateException as ex -> ex.InnerExceptions |> Seq.exists is404
+        | ex -> not (isNull ex.InnerException) && is404 ex.InnerException
+
+    let rec fetchListPage (url: string) = asyncSeq {
+        let! cancellationToken = Async.CancellationToken
+
+        try
+            let uri = new Uri(url)
+            let! json = requestHandler.GetJsonAsync(uri, cancellationToken) |> Async.AwaitTask
+
+            let object =
+                json
+                |> JObject.Parse
+                |> expansionService.ExpandFirst
+
+            // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
+            // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
+
+            let items =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#items"
+                |> combine "@list"
+                |> Seq.map node_id
+                |> Seq.toList
+
+            yield! items
+
+            let next =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#next"
+                |> first node_id
+
+            if items <> [] && not (isNull next) then
+                yield! fetchListPage next
+        with ex when is404 ex -> ()
+    }
+
+    let fetchList (url: string) = asyncSeq {
+        let! cancellationToken = Async.CancellationToken
+
+        try
+            let uri = new Uri(url)
+            let! json = requestHandler.GetJsonAsync(uri, cancellationToken) |> Async.AwaitTask
+
+            let object =
+                json
+                |> JObject.Parse
+                |> expansionService.ExpandFirst
+
+            let first =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#first"
+                |> first node_id
+
+            if not (isNull first) then
+                yield! fetchListPage first
+        with ex when is404 ex -> ()
     }
 
     interface IActivityPubRemoteActorService with
@@ -108,3 +179,13 @@ type internal ActivityPubRemoteActorService(
             urls
             |> Seq.map (fun url -> (this :> IActivityPubRemoteActorService).FetchAddresseeAsync(url, cancellationToken))
             |> Task.WhenAll
+
+        member _.FetchFollowersAsync(actor) = asyncSeq {
+            if not (isNull actor.Followers) then
+                yield! fetchList actor.Followers
+        }
+
+        member _.FetchFollowingAsync(actor) = asyncSeq {
+            if not (isNull actor.Following) then
+                yield! fetchList actor.Following
+        }
