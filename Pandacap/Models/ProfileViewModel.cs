@@ -15,5 +15,7 @@ namespace Pandacap.Models
         public int FavoritesCount { get; set; }
 
         public bool VectorSearchEnabled { get; set; }
+
+        public IReadOnlyList<(int current, int max)> RateLimits { get; set; } = [];
     }
 }

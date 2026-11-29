@@ -24,6 +24,7 @@ using System.Text;
 namespace Pandacap.Controllers
 {
     public class ProfileController(
+        IActivityPubInboxRequestHandler activityPubInboxRequestHandler,
         IATProtoFeedRefresher atProtoFeedRefresher,
         BlobServiceClient blobServiceClient,
         IDeliveryInboxCollector deliveryInboxCollector,
@@ -93,7 +94,10 @@ namespace Pandacap.Controllers
                     FollowerCount = await pandacapDbContext.ActivityPubFollowers.CountAsync(cancellationToken),
                     FollowingCount = await EnumeratePublicFollowsAsync().CountAsync(cancellationToken),
                     FavoritesCount = await pandacapDbContext.ActivityPubFavorites.CountAsync(cancellationToken),
-                    VectorSearchEnabled = vectorSearchIndexClient.VectorSearchEnabled
+                    VectorSearchEnabled = vectorSearchIndexClient.VectorSearchEnabled,
+                    RateLimits = User.Identity?.IsAuthenticated == true
+                        ? activityPubInboxRequestHandler.RateLimits
+                        : []
                 };
             }
 

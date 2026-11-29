@@ -27,26 +27,26 @@ type internal ActorListSearchResult =
 module internal UntrustedActivityPubInboxRequestGate =
     let flag = new SemaphoreSlim(1, 1)
 
-    let verifiedContentActivityTimestamps = new Queue<DateTimeOffset>()
-    let unverifiedContentActivityTimestamps = new Queue<DateTimeOffset>()
+    let verifiedContentActivityTimestamps = {| queue = new Queue<DateTimeOffset>(); max = 200 |}
+    let unverifiedContentActivityTimestamps = {| queue = new Queue<DateTimeOffset>(); max = 20 |}
 
     let ensureActivityTypeIsNotTemporarilyBeingRejectedAsync (cat: ActivityCategory) (cancellationToken: CancellationToken) = task {
         do! flag.WaitAsync(cancellationToken)
         try
-            let (queue, max) =
+            let collection =
                 match cat with
                 | AffectsAlreadyKnownObject
-                | EnsuresContentIsReal ->
-                    (verifiedContentActivityTimestamps, 500)
-                | _ ->
-                    (unverifiedContentActivityTimestamps, 20)
+                | EnsuresContentIsReal -> verifiedContentActivityTimestamps
+                | _ -> unverifiedContentActivityTimestamps
+
+            let (queue, max) = (collection.queue, collection.max)
 
             let yesterday = DateTimeOffset.UtcNow.AddDays(-1)
 
             while queue.Count > 1 && queue.Peek() < yesterday do
                 queue.Dequeue() |> ignore
 
-            if queue.Count > max then
+            if queue.Count >= max then
                 raise ActivityTemporarilyRejectedException
 
             queue.Enqueue(DateTimeOffset.UtcNow)
@@ -94,6 +94,14 @@ type internal UntrustedActivityPubInboxRequestHandler(
     }
 
     interface IActivityPubInboxRequestHandler with
+        member _.RateLimits = [
+            for item in [
+                UntrustedActivityPubInboxRequestGate.verifiedContentActivityTimestamps
+                UntrustedActivityPubInboxRequestGate.unverifiedContentActivityTimestamps
+            ] do
+                (item.queue.Count, item.max)
+        ]
+
         member _.ProcessInboxMessageAsync(expansionObj, myActorId, cancellationToken) = task {
             // Extract the ID of the actor field from the expanded JSON-LD object.
 
