@@ -13,7 +13,7 @@ open Pandacap.ActivityPub.RemoteObjects.Interfaces
 open Pandacap.ActivityPub.Services.Interfaces
 open Pandacap.ActivityPub.Services
 
-module ActivityPubInboxRequestHandlerTests =
+module TrustedActivityPubInboxRequestHandlerTests =
     type ITestConfiguration =
         abstract member WhereJsonIs: json: string -> IJsonConfigured
 
@@ -53,6 +53,9 @@ module ActivityPubInboxRequestHandlerTests =
             Id = "https://www.example.net/remote-user"
             Inbox = "https://www.example.net/remote-user/user-inbox"
             SharedInbox = "https://www.example.net/shared-inbox"
+            Outbox = "https://www.example.net/remote-user/user-outbox"
+            Following = "https://www.example.net/remote-user/following"
+            Followers = "https://www.example.net/remote-user/followers"
             PreferredUsername = "remote-user"
             Name = "Remote User"
             Summary = "A test user"
@@ -365,12 +368,12 @@ module ActivityPubInboxRequestHandlerTests =
             member this.And = this
 
             member _.RunTestAsync() = task {
-                let handler = new ActivityPubInboxRequestHandler(
+                let handler = new TrustedActivityPubInboxRequestHandler(
                     activityPubRemoteActorServiceMock.Object,
                     activityPubRemotePostServiceMock.Object,
                     activityPubInboxActionHandlerMock.Object) :> IActivityPubInboxRequestHandler
 
-                do! handler.ProcessVerifiedInboxMessageAsync(
+                do! handler.ProcessInboxMessageAsync(
                     expansionObj.Value,
                     myActorId.Value,
                     cancellationToken)
@@ -385,10 +388,10 @@ module ActivityPubInboxRequestHandlerTests =
             }
 
 [<TestClass>]
-type ActivityPubInboxRequestHandlerTests() =
+type TrustedActivityPubInboxRequestHandlerTests() =
     [<TestMethod>]
     member _.Follow_RecordsFollow() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -404,7 +407,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Follow_WrongActor_IgnoresFollow() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -420,7 +423,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Follow_WrongTarget_IgnoresFollow() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -436,7 +439,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Undo_Announce_ErasesInteraction_ErasesAnnouncement() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -459,7 +462,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Undo_Like_ErasesInteraction() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -482,7 +485,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Undo_Follow_ErasesFollow() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -507,7 +510,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Undo_Follow_WrongActor_IgnoresUndo() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -528,7 +531,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Undo_Follow_WrongTarget_IgnoresUndo() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -553,7 +556,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Accept_UpdatesFollow() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -569,7 +572,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Reject_UpdatesFollow() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -585,7 +588,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Announce_RecordsAnnouncement_RecordsInteraction() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -603,7 +606,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Announce_RefersToRemoteObject_RecordsAnnouncementOnly() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -622,7 +625,7 @@ type ActivityPubInboxRequestHandlerTests() =
     [<DataRow("https://www.w3.org/ns/activitystreams#Dislike")>]
     [<DataRow("https://ns.mia.jetzt/as#Bite")>]
     member _.OtherInteraction_RecordsInteraction(activityType: string) =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs(
@@ -639,7 +642,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Create_RecordsPost() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -657,7 +660,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Update_UpdatesRemoteActor() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -676,7 +679,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Update_DoesNotUpdateRemoteActor() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -695,7 +698,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Update_UpdatesPost() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -714,7 +717,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Update_DoesNotUpdateUnknownPost() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -732,7 +735,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Delete_DeletesPost() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{
@@ -751,7 +754,7 @@ type ActivityPubInboxRequestHandlerTests() =
 
     [<TestMethod>]
     member _.Delete_DoesNotDeleteUnknownPost() =
-        ActivityPubInboxRequestHandlerTests
+        TrustedActivityPubInboxRequestHandlerTests
             .TestBuilder
             .BeginConfiguration()
             .WhereJsonIs("""{

@@ -7,17 +7,19 @@
 
   <ItemGroup>
     <Compile Include="AssemblyAttributes.fs" />
-    <Compile Include="ActivityPubInboxRequestHandler.fs" />
     <Compile Include="ActivityPubSerializer.fs" />
     <Compile Include="ActivityPubProfileTranslator.fs" />
     <Compile Include="ActivityPubPostTranslator.fs" />
     <Compile Include="ActivityPubRelationshipTranslator.fs" />
     <Compile Include="ActivityPubInteractionTranslator.fs" />
     <Compile Include="ActivityPubRequestHandler.fs" />
+    <Compile Include="TrustedActivityPubInboxRequestHandler.fs" />
+    <Compile Include="UntrustedActivityPubInboxRequestHandler.fs" />
     <Compile Include="DependencyInjectionExtensions.fs" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="FSharp.Control.AsyncSeq" Version="4.15.0" />
     <PackageReference Include="FSharp.Data" Version="8.2.0" />
     <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />

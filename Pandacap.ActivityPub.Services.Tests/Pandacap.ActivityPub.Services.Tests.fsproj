@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <Compile Include="MSTestSettings.fs" />
-    <Compile Include="ActivityPubInboxRequestHandlerTests.fs" />
+    <Compile Include="TrustedActivityPubInboxRequestHandlerTests.fs" />
   </ItemGroup>
 
   <ItemGroup>

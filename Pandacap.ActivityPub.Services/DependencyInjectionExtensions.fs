@@ -9,7 +9,7 @@ module DependencyInjectionExtensions =
     [<Extension>]
     let AddActivityPubInboundServices(serviceCollection: IServiceCollection) =
         serviceCollection
-            .AddScoped<IActivityPubInboxRequestHandler, ActivityPubInboxRequestHandler>()
+            .AddScoped<IActivityPubInboxRequestHandler, TrustedActivityPubInboxRequestHandler>()
 
     [<Extension>]
     let AddActivityPubOutboundServices(serviceCollection: IServiceCollection) =

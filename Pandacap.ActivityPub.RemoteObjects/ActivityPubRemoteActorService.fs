@@ -184,15 +184,14 @@ type internal ActivityPubRemoteActorService(
 
         member _.FetchOutboxAsync(actor) = asyncSeq {
             if not (isNull actor.Outbox) then
-                for obj in fetchListPage actor.Outbox do
-                    let targets =
+                for obj in fetchListPage actor.Outbox do {
+                    ActivityType =
+                        node_type obj
+                        |> Seq.tryHead
+                        |> Option.defaultValue null
+                    Target =
                         obj
                         |> list "https://www.w3.org/ns/activitystreams#object"
-                        |> Seq.map node_id
-
-                    for target in targets do
-                        match node_type obj with
-                        | ["https://www.w3.org/ns/activitystreams#Create"] -> Create target
-                        | ["https://www.w3.org/ns/activitystreams#Announce"] -> Announce target
-                        | _ -> ()
+                        |> first node_id
+                }
         }

@@ -92,7 +92,7 @@ namespace Pandacap.Controllers
                 return Unauthorized("Could not attempt to verify signature.");
             }
 
-            await activityPubInboxRequestHandler.ProcessVerifiedInboxMessageAsync(
+            await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
                 expansionObj,
                 ActivityPubHostInformation.ActorId,
                 cancellationToken);
