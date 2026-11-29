@@ -45,6 +45,12 @@ namespace Pandacap.ActivityPub.Inbox
             }
         }
 
+        public async Task<bool> IsActorKnownAsync(string actorId, CancellationToken cancellationToken)
+        {
+            return await pandacapDbContext.ActivityPubFollowers.CountAsync(f => f.ActorId == actorId, cancellationToken) > 0
+                || await pandacapDbContext.ActivityPubFollows.CountAsync(f => f.ActorId == actorId, cancellationToken) > 0;
+        }
+
         public async Task UpdateRemoteActorAsync(RemoteActor actor, CancellationToken cancellationToken)
         {
             // Update the Follower and Follow records (if any) for this actor.

@@ -7,6 +7,7 @@ using Pandacap.ActivityPub.HttpSignatures.Validation.Models;
 using Pandacap.ActivityPub.JsonLd.Interfaces;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
+using Pandacap.ActivityPub.Services;
 using Pandacap.ActivityPub.Services.Interfaces;
 using Pandacap.Database;
 using System.Text;
@@ -92,10 +93,22 @@ namespace Pandacap.Controllers
                 return Unauthorized("Could not attempt to verify signature.");
             }
 
-            await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
-                expansionObj,
-                ActivityPubHostInformation.ActorId,
-                cancellationToken);
+            try
+            {
+                await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
+                    expansionObj,
+                    ActivityPubHostInformation.ActorId,
+                    cancellationToken);
+            }
+            catch (ActivityTemporarilyRejectedException)
+            {
+                return StatusCode(503);
+            }
+            catch (CannotFetchObjectException ex)
+            {
+                Console.Error.WriteLine(ex);
+                return StatusCode(502);
+            }
 
             return Accepted();
         }

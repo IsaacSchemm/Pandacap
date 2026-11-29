@@ -15,7 +15,7 @@ namespace Pandacap.Functions
         PandacapDbContext pandacapDbContext)
     {
         [Function("RedundancyJobDaily")]
-        public async Task Run([TimerTrigger("0 0 0 * * *")] TimerInfo _)
+        public async Task Run([TimerTrigger("40 45 12 * * *")] TimerInfo _)
         {
             try
             {
