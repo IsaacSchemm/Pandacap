@@ -51,6 +51,15 @@ namespace Pandacap.ActivityPub.Favorites
                 ]
             });
 
+            pandacapDbContext.ActivityPubOutboundActivities.Add(new()
+            {
+                Id = Guid.NewGuid(),
+                Inbox = originalActor.Inbox,
+                JsonBody = interactionTranslator.BuildLike(
+                    likeGuid,
+                    remotePost.Id)
+            });
+
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
 
