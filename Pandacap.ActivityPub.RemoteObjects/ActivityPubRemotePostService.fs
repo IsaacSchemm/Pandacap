@@ -74,6 +74,13 @@ type internal ActivityPubRemotePostService(
                 |> Seq.map (hydrateAddresseeAsync cancellationToken)
                 |> Task.WhenAll
 
+            let isTrue str obj =
+                obj
+                |> list str
+                |> Seq.map node_value
+                |> Seq.map bool.Parse
+                |> Seq.contains true
+
             return {
                 Id = id
                 AttributedTo = attributedToActor
@@ -95,11 +102,7 @@ type internal ActivityPubRemotePostService(
                     |> List.tryHead
                     |> Option.defaultValue DateTimeOffset.UtcNow
                 Sensitive =
-                    object
-                    |> list "https://www.w3.org/ns/activitystreams#sensitive"
-                    |> Seq.map node_value
-                    |> Seq.map bool.Parse
-                    |> Seq.contains true
+                    isTrue "https://www.w3.org/ns/activitystreams#sensitive" object || isTrue "_:sensitive" object
                 Name =
                     object
                     |> list "https://www.w3.org/ns/activitystreams#name"
