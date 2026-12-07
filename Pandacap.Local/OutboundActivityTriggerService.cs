@@ -9,9 +9,9 @@ namespace Pandacap.Local
             using var scope = serviceScopeFactory.CreateScope();
 
             var service = scope.ServiceProvider
-                .GetRequiredService<IInboundActivityJobService>();
+                .GetRequiredService<IOutboundActivityJobService>();
 
-            await service.ProcessAllAsync(
+            await service.SendAllAsync(
                 olderThan: DateTimeOffset.UtcNow,
                 cancellationToken);
         }

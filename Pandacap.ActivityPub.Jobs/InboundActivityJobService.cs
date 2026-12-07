@@ -30,29 +30,16 @@ namespace Pandacap.ActivityPub.Jobs
 
             await foreach (var activity in query.WithCancellation(cancellationToken))
             {
-                try
-                {
-                    using var resp = await client.PostAsync(
-                        $"https://{DeploymentInformation.ApplicationHostname}/ActivityPub/ProcessActivity",
-                        new FormUrlEncodedContent(
-                            new Dictionary<string, string>
-                            {
-                                ["id"] = $"{activity.Id}"
-                            }),
-                        cancellationToken);
+                using var resp = await client.PostAsync(
+                    $"https://{DeploymentInformation.ApplicationHostname}/ActivityPub/ProcessActivity",
+                    new FormUrlEncodedContent(
+                        new Dictionary<string, string>
+                        {
+                            ["id"] = $"{activity.Id}"
+                        }),
+                    cancellationToken);
 
-                    resp.EnsureSuccessStatusCode();
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine(ex);
-
-                    await Task.Delay(
-                        TimeSpan.FromMinutes(30),
-                        cancellationToken);
-
-                    break;
-                }
+                resp.EnsureSuccessStatusCode();
             }
         }
     }
