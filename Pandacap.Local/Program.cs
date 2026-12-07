@@ -1,6 +1,7 @@
 using DeviantArtFs;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
+using Pandacap.ActivityPub.Jobs;
 using Pandacap.ATProto.HandleResolution;
 using Pandacap.ATProto.Services;
 using Pandacap.Bridging;
@@ -59,6 +60,7 @@ if (builder.Configuration["WeasylApiKey"] is string weasylApiKey)
     builder.Services.AddSingleton<IWeasylCredentials>(new WeasylCredentials(weasylApiKey));
 
 builder.Services
+    .AddActivityPubJobServices()
     .AddATProtoHandleResolution()
     .AddATProtoServices()
     .AddBridgingServices()
@@ -81,6 +83,8 @@ builder.Services
     .AddTransient<BridgedPostDiscoveryService>()
     .AddTransient<DismissedInboxPostCleanupService>()
     .AddTransient<FavoritesIngestionService>()
+    .AddTransient<InboundActivityCleanupService>()
+    .AddTransient<InboundActivityTriggerService>()
     .AddTransient<InboxService>()
     .AddTransient<OfflineNotificationsSynchronizationService>()
     .AddTransient<OfflinePlatformCacheSynchronizationService>()
@@ -101,6 +105,8 @@ app.UseHangfireDashboard(
 AddRecurringJob<BridgedPostDiscoveryService>(Cron.MinuteInterval(30));
 AddRecurringJob<DismissedInboxPostCleanupService>(Cron.Daily());
 AddRecurringJob<FavoritesIngestionService>(Cron.HourInterval(4));
+AddRecurringJob<InboundActivityCleanupService>(Cron.Daily());
+AddRecurringJob<InboundActivityTriggerService>(Cron.Minutely());
 AddRecurringJob<InboxService>(Cron.HourInterval(4));
 AddRecurringJob<OfflineNotificationsSynchronizationService>(Cron.HourInterval(8));
 AddRecurringJob<OfflinePlatformCacheSynchronizationService>(Cron.Weekly());

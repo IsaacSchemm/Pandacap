@@ -1,0 +1,41 @@
+﻿@model ActivityPubQueueViewModel
+
+<h1>Inbound (@Model.InboundCount)</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Count</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var (t, count) in Model.InboundActivityTypeCounts)
+        {
+            <tr>
+                <td>@t</td>
+                <td>@count</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h1>Outbound (@Model.OutboundCount)</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Destination Host</th>
+            <th scope="col">Count</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var (host, count) in Model.OutboundInboxDomainCounts)
+        {
+            <tr>
+                <td>@host</td>
+                <td>@count</td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -13,6 +13,11 @@ Public Interface ICleanupService
     Function RemoveDismissedPostsAsync(Optional cancellationToken As CancellationToken = Nothing) As Task
 
     ''' <summary>
+    ''' Deletes processed inbound ActivityPub activities that are more than three days old.
+    ''' </summary>
+    Function RemoveOldInboundActivitiesAsync(Optional cancellationToken As CancellationToken = Nothing) As Task
+
+    ''' <summary>
     ''' Deletes unsent outbound ActivityPub activities that are more than a week old.
     ''' </summary>
     Function RemoveOldOutboundActivitiesAsync(Optional cancellationToken As CancellationToken = Nothing) As Task

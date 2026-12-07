@@ -62,15 +62,19 @@ namespace Pandacap.Controllers
         [HttpPost]
         public async Task<IActionResult> Inbox(CancellationToken cancellationToken)
         {
+            var receivedAt = DateTimeOffset.UtcNow;
+
             using var sr = new StreamReader(Request.Body);
             string json = await sr.ReadToEndAsync(cancellationToken);
 
             // Expand JSON-LD
-            // This is important to do, because objects can be replaced with IDs, pretty much anything can be an array, etc.
             JObject document = JObject.Parse(json);
             var expansionObj = expansionService.ExpandFirst(document);
             if (expansionObj == null)
                 return BadRequest("Could not turn incoming JSON into fully expanded JSON-LD. (Is the context correct?)");
+
+            // Extract the type of the activity
+            string activityType = expansionObj["@type"]![0]!.Value<string>()!;
 
             // Find out which ActivityPub actor they say they are
             string actorId = expansionObj["https://www.w3.org/ns/activitystreams#actor"]![0]!["@id"]!.Value<string>()!;
@@ -92,10 +96,16 @@ namespace Pandacap.Controllers
                 return Unauthorized("Could not attempt to verify signature.");
             }
 
-            await activityPubInboxRequestHandler.ProcessVerifiedInboxMessageAsync(
-                expansionObj,
-                ActivityPubHostInformation.ActorId,
-                cancellationToken);
+            pandacapDbContext.ActivityPubInboundActivities.Add(new()
+            {
+                Id = Guid.NewGuid(),
+                ActivityType = activityType,
+                JsonBody = json,
+                ReceivedAt = receivedAt,
+                HttpSignatureVerified = true
+            });
+
+            await pandacapDbContext.SaveChangesAsync(cancellationToken);
 
             return Accepted();
         }
@@ -145,6 +155,32 @@ namespace Pandacap.Controllers
                     post.ObjectId),
                 "application/activity+json",
                 Encoding.UTF8);
+        }
+
+        [HttpPost]
+        public async Task ProcessActivity(Guid id, CancellationToken cancellationToken)
+        {
+            var activity = await pandacapDbContext.ActivityPubInboundActivities
+                .Where(a => a.Id == id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (activity == null || activity.ProcessedAt != null)
+                return;
+
+            // Expand JSON-LD
+            JObject document = JObject.Parse(activity.JsonBody);
+            var expansionObj = expansionService.ExpandFirst(document);
+            if (expansionObj == null)
+                return;
+
+            await activityPubInboxRequestHandler.ProcessVerifiedInboxMessageAsync(
+                expansionObj,
+                ActivityPubHostInformation.ActorId,
+                cancellationToken);
+
+            activity.ProcessedAt = DateTimeOffset.UtcNow;
+
+            await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
 
         [HttpPost]
