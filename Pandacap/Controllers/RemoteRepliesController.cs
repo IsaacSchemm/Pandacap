@@ -16,7 +16,7 @@ namespace Pandacap.Controllers
         {
             var remotePost = await pandacapDbContext.RemoteActivityPubReplies
                 .Where(r => r.ObjectId == objectId)
-                .SingleOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(cancellationToken);
             if (remotePost == null)
                 return RedirectToAction("RemotePosts", "Index", new { id = objectId });
 
