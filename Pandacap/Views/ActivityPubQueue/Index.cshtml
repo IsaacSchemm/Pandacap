@@ -6,15 +6,17 @@
     <thead>
         <tr>
             <th scope="col">Type</th>
-            <th scope="col">Count</th>
+            <th scope="col">Pending</th>
+            <th scope="col">Total</th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var (t, count) in Model.InboundActivityTypeCounts)
+        @foreach (var x in Model.InboundActivityTypeCounts)
         {
             <tr>
-                <td>@t</td>
-                <td>@count</td>
+                <td>@x.ActivityType</td>
+                <td>@x.PendingCount</td>
+                <td>@x.Count</td>
             </tr>
         }
     </tbody>
@@ -26,15 +28,15 @@
     <thead>
         <tr>
             <th scope="col">Destination Host</th>
-            <th scope="col">Count</th>
+            <th scope="col">Total</th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var (host, count) in Model.OutboundInboxDomainCounts)
+        @foreach (var x in Model.OutboundInboxDomainCounts)
         {
             <tr>
-                <td>@host</td>
-                <td>@count</td>
+                <td>@x.Domain</td>
+                <td>@x.Count</td>
             </tr>
         }
     </tbody>

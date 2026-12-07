@@ -13,11 +13,14 @@ namespace Pandacap.Controllers
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
             var inboundActivityTypeCounts = await pandacapDbContext.ActivityPubInboundActivities
-                .Where(a => a.ProcessedAt == null)
-                .Select(a => a.ActivityType)
+                .Select(a => new
+                {
+                    a.ProcessedAt,
+                    a.ActivityType
+                })
                 .AsAsyncEnumerable()
-                .GroupBy(t => t)
-                .Select(t => (t.Key, t.Count()))
+                .GroupBy(t => t.ActivityType)
+                .Select(t => (t.Key, t.Count(a => a.ProcessedAt == null), t.Count()))
                 .ToListAsync(cancellationToken);
 
             var outboundInboxDomainCounts = await pandacapDbContext.ActivityPubOutboundActivities

@@ -1,10 +1,8 @@
-﻿using Pandacap.Database;
-
-namespace Pandacap.Models
+﻿namespace Pandacap.Models
 {
     public class ActivityPubQueueViewModel
     {
-        public required IReadOnlyList<(string ActivityType, int Count)> InboundActivityTypeCounts;
+        public required IReadOnlyList<(string ActivityType, int PendingCount, int Count)> InboundActivityTypeCounts;
         public required IReadOnlyList<(string? Domain, int Count)> OutboundInboxDomainCounts;
 
         public int InboundCount => InboundActivityTypeCounts.Sum(x => x.Count);
