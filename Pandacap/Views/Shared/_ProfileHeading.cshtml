@@ -2,7 +2,7 @@
 @using Pandacap.Configuration
 
 <p>
-    <img width="50" height="50" src="/Blobs/Avatar" alt="" />
+    <img width="50" height="50" src="https://@DeploymentInformation.ImageHostname/Blobs/Avatar" alt="" />
     <span style="display: inline-block; vertical-align: top">
         <span class="visually-hidden">
             Handle:
@@ -16,6 +16,6 @@
             ActivityPub / WebFinger handle:
         </span>
 
-        <span class="small text-muted" style="user-select: all">@@@ActivityPubHostInformation.Username@@@ActivityPubHostInformation.ApplicationHostname</span>
+        <span class="small text-muted" style="user-select: all">@@@DeploymentInformation.ImageHostname@@@ActivityPubHostInformation.ApplicationHostname</span>
     </span>
 </p>

@@ -73,7 +73,7 @@ namespace Pandacap.Frontend.Feeds
                 Items = posts.Select(ToSyndicationItem)
             };
             feed.Links.Add(SyndicationLink.CreateSelfLink(new Uri(url), "application/rss+xml"));
-            feed.Links.Add(SyndicationLink.CreateAlternateLink(new Uri($"https://{DeploymentInformation.ApplicationHostname}"), "text/html"));
+            feed.Links.Add(SyndicationLink.CreateAlternateLink(new Uri($"https://{DeploymentInformation.UIHostname}"), "text/html"));
             return feed;
         }
 

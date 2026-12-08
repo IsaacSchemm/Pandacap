@@ -115,7 +115,7 @@ namespace Pandacap.Database
 
         string? IReplyRoot.Summary => null;
 
-        string? IReplyRoot.Usericon => "/Blobs/Avatar";
+        string? IReplyRoot.Usericon => $"https://{Pandacap.Configuration.DeploymentInformation.ImageHostname}/Blobs/Avatar";
 
         string? IReplyRoot.Username => ActivityPubHostInformation.Username;
     }

@@ -2,23 +2,59 @@
 {
     public static class DeploymentInformation
     {
-        private static string? _hostname = null;
+        private static string? _uiHostname = null;
+        private static string? _activityPubHostname = null;
+        private static string? _imageHostname = null;
         private static string? _username = null;
 
         /// <summary>
-        /// The host / domain name used by Pandacap.
+        /// The host / domain name used by Pandacap for ActivityPub objects.
         /// </summary>
-        public static string ApplicationHostname
+        public static string ActivityPubHostname
         {
             get
             {
-                return _hostname ?? throw new Exception("ApplicationHostname not defined");
+                return _activityPubHostname ?? throw new Exception("ActivityPubHostname not defined");
             }
             set
             {
-                _hostname ??= value;
-                if (_hostname != value)
-                    throw new Exception("ApplicationHostname defined more than once with different values");
+                _activityPubHostname ??= value;
+                if (_activityPubHostname != value)
+                    throw new Exception("ActivityPubHostname defined more than once with different values");
+            }
+        }
+
+        /// <summary>
+        /// The host / domain name used by Pandacap for images.
+        /// </summary>
+        public static string ImageHostname
+        {
+            get
+            {
+                return _imageHostname ?? throw new Exception("ImageHostname not defined");
+            }
+            set
+            {
+                _imageHostname ??= value;
+                if (_imageHostname != value)
+                    throw new Exception("ImageHostname defined more than once with different values");
+            }
+        }
+
+        /// <summary>
+        /// The host / domain name used by Pandacap for its UI.
+        /// </summary>
+        public static string UIHostname
+        {
+            get
+            {
+                return _uiHostname ?? throw new Exception("UIHostname not defined");
+            }
+            set
+            {
+                _uiHostname ??= value;
+                if (_uiHostname != value)
+                    throw new Exception("UIHostname defined more than once with different values");
             }
         }
 

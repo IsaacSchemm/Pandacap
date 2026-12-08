@@ -37,7 +37,7 @@ namespace Pandacap.Local
                         continue;
 
                     using var resp = await client.PostAsync(
-                        $"https://{DeploymentInformation.ApplicationHostname}/ActivityPub/SendActivity",
+                        $"https://{DeploymentInformation.ActivityPubHostname}/ActivityPub/SendActivity",
                         new FormUrlEncodedContent(
                             new Dictionary<string, string>
                             {

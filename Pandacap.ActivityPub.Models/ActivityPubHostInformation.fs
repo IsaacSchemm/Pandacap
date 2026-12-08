@@ -4,7 +4,7 @@ open System
 open Pandacap.Configuration
 
 module ActivityPubHostInformation =
-    let ApplicationHostname = DeploymentInformation.ApplicationHostname
+    let ApplicationHostname = DeploymentInformation.ActivityPubHostname
     let Username = DeploymentInformation.Username
     let ActorId = $"https://{ApplicationHostname}"
 
