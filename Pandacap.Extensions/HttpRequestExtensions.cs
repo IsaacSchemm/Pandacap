@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
+using Pandacap.ActivityPub.Models;
 
 namespace Pandacap.Extensions
 {
@@ -26,6 +27,12 @@ namespace Pandacap.Extensions
         /// <returns></returns>
         public static bool IsActivityPub(this HttpRequest request)
         {
+            if (request.Host.Host != ActivityPubHostInformation.ApplicationHostname
+                && request.Host.Host != "localhost")
+            {
+                return false;
+            }
+
             var acceptedTypes = request.Headers["Accept"]
                 .SelectMany(str => str?.Split(",") ?? [])
                 .Select(value => MediaTypeHeaderValue.Parse(value))
