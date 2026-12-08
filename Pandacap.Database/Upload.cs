@@ -1,4 +1,5 @@
-﻿using Pandacap.UI.Badges;
+﻿using Pandacap.Configuration;
+using Pandacap.UI.Badges;
 using Pandacap.UI.Elements;
 using System;
 using System.Collections.Generic;
@@ -38,6 +39,6 @@ namespace Pandacap.Database
 
         string? IPost.Usericon => null;
 
-        string IPostThumbnail.Url => $"/Blobs/Uploads/{Id}";
+        string IPostThumbnail.Url => $"https://{DeploymentInformation.ImageHostname}/Blobs/Uploads/{Id}";
     }
 }

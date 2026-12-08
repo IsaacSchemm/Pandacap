@@ -28,11 +28,17 @@ AppContext.SetSwitch("Microsoft.EntityFrameworkCore.EscapeIllegalCosmosIdCharact
 
 var builder = WebApplication.CreateBuilder(args);
 
-DeploymentInformation.ApplicationHostname = builder.Configuration["ApplicationHostname"]
+DeploymentInformation.ActivityPubHostname = builder.Configuration["ActivityPubHostname"]
+    ?? builder.Configuration["ApplicationHostname"]
     ?? throw new Exception("ApplicationHostname is not defined");
 
-DeploymentInformation.Username = builder.Configuration["ActivityPubUsername"]
-    ?? throw new Exception("ActivityPubUsername is not defined");
+DeploymentInformation.ImageHostname = builder.Configuration["ImageHostname"]
+    ?? builder.Configuration["ApplicationHostname"]
+    ?? throw new Exception("ApplicationHostname is not defined");
+
+DeploymentInformation.UIHostname = builder.Configuration["UIHostname"]
+    ?? builder.Configuration["ApplicationHostname"]
+    ?? throw new Exception("ApplicationHostname is not defined");
 
 builder.Services.AddDbContextFactory<PandacapDbContext>(options => options.UseCosmos(
     builder.Configuration["CosmosDBAccountEndpoint"]!,

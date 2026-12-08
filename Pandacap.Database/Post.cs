@@ -1,6 +1,7 @@
 ﻿using CommonMark;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Models.Interfaces;
+using Pandacap.Configuration;
 using Pandacap.PlatformLinks.Interfaces;
 using Pandacap.Text;
 using Pandacap.UI.Badges;
@@ -190,11 +191,11 @@ namespace Pandacap.Database
             .SelectMany(i => i.Renditions);
 
         [NotMapped]
-        public string Url => $"https://{ActivityPubHostInformation.ApplicationHostname}/UserPosts/{Id}";
+        public string Url => $"https://{DeploymentInformation.UIHostname}/UserPosts/{Id}";
 
         private class ImageAdapter(Post post, Image image) : IActivityPubImage
         {
-            public string Url => $"https://{ActivityPubHostInformation.ApplicationHostname}/Blobs/UserPosts/{post.Id}/{image.Raster.Id}";
+            public string Url => $"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{post.Id}/{image.Raster.Id}";
 
             string IActivityPubImage.AltText => image.AltText ?? "";
 
@@ -226,7 +227,7 @@ namespace Pandacap.Database
 
         private class Thumbnail(Post post, Image image) : IPostThumbnail
         {
-            string IPostThumbnail.Url => $"/Blobs/UserPosts/{post.Id}/{image.PrimaryThumbnail.Id}";
+            string IPostThumbnail.Url => $"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{post.Id}/{image.PrimaryThumbnail.Id}";
             string IPostThumbnail.AltText => image.AltText!;
         }
 
@@ -246,7 +247,7 @@ namespace Pandacap.Database
 
         IEnumerable<IActivityPubImage> IActivityPubPost.Images => Images.Select(image => new ImageAdapter(this, image));
 
-        string IActivityPubPost.ObjectId => Url;
+        string IActivityPubPost.ObjectId => $"https://{DeploymentInformation.ActivityPubHostname}/UserPosts/{Id}";
 
         string? IActivityPubAddressing.InReplyTo => null;
 
@@ -256,6 +257,6 @@ namespace Pandacap.Database
 
         string? IActivityPubAddressing.Audience => null;
 
-        string? IPlatformLinkPost.ActivityPubObjectId => Url;
+        string? IPlatformLinkPost.ActivityPubObjectId => $"https://{DeploymentInformation.ActivityPubHostname}/UserPosts/{Id}";
     }
 }

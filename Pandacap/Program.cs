@@ -143,7 +143,16 @@ if (builder.Configuration["VectorSearchEmbeddingsEndpoint"] is string embeddings
         IndexName: indexName));
 }
 
-DeploymentInformation.ApplicationHostname = builder.Configuration["ApplicationHostname"]
+DeploymentInformation.ActivityPubHostname = builder.Configuration["ActivityPubHostname"]
+    ?? builder.Configuration["ApplicationHostname"]
+    ?? throw new Exception("ApplicationHostname is not defined");
+
+DeploymentInformation.ImageHostname = builder.Configuration["ImageHostname"]
+    ?? builder.Configuration["ApplicationHostname"]
+    ?? throw new Exception("ApplicationHostname is not defined");
+
+DeploymentInformation.UIHostname = builder.Configuration["UIHostname"]
+    ?? builder.Configuration["ApplicationHostname"]
     ?? throw new Exception("ApplicationHostname is not defined");
 
 DeploymentInformation.Username = builder.Configuration["ActivityPubUsername"]

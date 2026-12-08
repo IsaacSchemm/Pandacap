@@ -108,10 +108,10 @@
 @foreach (var image in Model.Post.Images)
 {
     <p align="center">
-        <a href="/Blobs/UserPosts/@Model.Post.Id/@image.Primary.Id" target="_blank">
+        <a href="https://@Pandacap.Configuration.DeploymentInformation.ImageHostname/Blobs/UserPosts/@Model.Post.Id/@image.Primary.Id" target="_blank">
             <picture>
-                <source srcset="/Blobs/UserPosts/@Model.Post.Id/@image.Primary.Id" type="@image.Primary.ContentType" />
-                <img src="/Blobs/UserPosts/@Model.Post.Id/@image.Raster.Id"
+                <source srcset="https://@Pandacap.Configuration.DeploymentInformation.ImageHostname/Blobs/UserPosts/@Model.Post.Id/@image.Primary.Id" type="@image.Primary.ContentType" />
+                <img src="https://@Pandacap.Configuration.DeploymentInformation.ImageHostname/Blobs/UserPosts/@Model.Post.Id/@image.Raster.Id"
                      alt="@image.AltText"
                      title="@image.AltText"
                      style="width: 100%; max-width: 640px; max-height: 480px; object-fit: contain" />
@@ -122,7 +122,7 @@
     <p align="center">
         @foreach (var rendition in image.Renditions)
         {
-            <a href="/Blobs/UserPosts/@Model.Post.Id/@rendition.Id" target="_blank" class="btn btn-outline-primary btn-sm">
+            <a href="https://@Pandacap.Configuration.DeploymentInformation.ImageHostname/Blobs/UserPosts/@Model.Post.Id/@rendition.Id" target="_blank" class="btn btn-outline-primary btn-sm">
                 View (@rendition.ContentType)
             </a>
         }

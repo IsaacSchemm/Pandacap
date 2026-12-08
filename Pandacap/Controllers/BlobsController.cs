@@ -1,6 +1,7 @@
 ﻿using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Pandacap.Configuration;
 using Pandacap.Database;
 
 namespace Pandacap.Controllers
@@ -33,6 +34,9 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Images(Guid postId, Guid blobId, CancellationToken cancellationToken)
         {
+            if (Request.Host.Host != DeploymentInformation.ImageHostname)
+                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{postId}/{blobId}");
+
             var post = await pandacapDbContext.Posts.Where(p => p.Id == postId)
                 .SingleOrDefaultAsync(cancellationToken);
 
@@ -51,6 +55,9 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Uploads(Guid id, CancellationToken cancellationToken)
         {
+            if (Request.Host.Host != DeploymentInformation.ImageHostname)
+                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/Uploads/{id}");
+
             var upload = await pandacapDbContext.Uploads
                 .Where(p => p.Id == id)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -72,6 +79,9 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> UploadsRaster(Guid id, CancellationToken cancellationToken)
         {
+            if (Request.Host.Host != DeploymentInformation.ImageHostname)
+                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/Uploads/{id}/Raster");
+
             var upload = await pandacapDbContext.Uploads
                 .Where(p => p.Id == id)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -87,6 +97,9 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Avatar(Guid? id, CancellationToken cancellationToken)
         {
+            if (Request.Host.Host != DeploymentInformation.ImageHostname)
+                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/Avatar");
+
             var avatars = await pandacapDbContext.Avatars
                 .ToListAsync(cancellationToken);
 
