@@ -6,6 +6,7 @@ namespace Pandacap.Models
     {
         public record InboundGroup
         {
+            public required DateOnly Date { get; init; }
             public required string ActivityType { get; init; }
             public required int PendingCount { get; init; }
             public required int Count { get; init; }
@@ -13,7 +14,8 @@ namespace Pandacap.Models
 
         public record OutboundGroup
         {
-            public required string Domain { get; init; }
+            public required DateOnly Date { get; init; }
+            public required string Host { get; init; }
             public required int Count { get; init; }
         }
 

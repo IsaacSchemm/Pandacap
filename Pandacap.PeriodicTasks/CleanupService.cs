@@ -42,12 +42,12 @@ namespace Pandacap.PeriodicTasks
 
         public async Task RemoveOldInboundActivitiesAsync(CancellationToken cancellationToken = default)
         {
-            var threeDaysAgo = DateTime.UtcNow - TimeSpan.FromDays(3);
+            var lastWeek = DateTime.UtcNow - TimeSpan.FromDays(7);
 
             while (true)
             {
                 var activities = await pandacapDbContext.ActivityPubInboundActivities
-                    .Where(a => a.ReceivedAt < threeDaysAgo)
+                    .Where(a => a.ReceivedAt < lastWeek)
                     .OrderBy(a => a.ReceivedAt)
                     .Take(100)
                     .ToListAsync(cancellationToken);

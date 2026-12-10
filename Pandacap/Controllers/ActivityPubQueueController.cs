@@ -12,33 +12,56 @@ namespace Pandacap.Controllers
     {
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
+            var cutoff = DateTimeOffset.UtcNow.AddDays(-5).Date;
+
             var inbound = await pandacapDbContext.ActivityPubInboundActivities
+                .Where(a => a.ReceivedAt >= cutoff)
                 .Select(a => new
                 {
+                    a.ReceivedAt,
                     a.ProcessedAt,
                     a.ActivityType
                 })
                 .AsAsyncEnumerable()
-                .GroupBy(t => t.ActivityType)
+                .GroupBy(t => new
+                {
+                    Date = DateOnly.FromDateTime(t.ReceivedAt.UtcDateTime),
+                    t.ActivityType
+                })
                 .Select(t => new ActivityPubQueueViewModel.InboundGroup
                 {
-                    ActivityType = t.Key,
+                    Date = t.Key.Date,
+                    ActivityType = t.Key.ActivityType,
                     PendingCount = t.Count(a => a.ProcessedAt == null),
                     Count = t.Count()
                 })
+                .OrderBy(t => t.Date)
+                .ThenBy(t => t.ActivityType)
                 .ToListAsync(cancellationToken);
 
             var outbound = await pandacapDbContext.ActivityPubOutboundActivities
-                .Select(a => a.Inbox)
+                .Where(a => a.StoredAt >= cutoff)
+                .Select(a => new
+                {
+                    a.StoredAt,
+                    a.Inbox
+                })
                 .AsAsyncEnumerable()
-                .GroupBy(inbox => Uri.TryCreate(inbox, UriKind.Absolute, out Uri? uri)
-                    ? uri.Host
-                    : inbox)
+                .GroupBy(t => new
+                {
+                    Date = DateOnly.FromDateTime(t.StoredAt.UtcDateTime),
+                    Host = Uri.TryCreate(t.Inbox, UriKind.Absolute, out Uri? uri)
+                        ? uri.Host
+                        : t.Inbox
+                })
                 .Select(t => new ActivityPubQueueViewModel.OutboundGroup
                 {
-                    Domain = t.Key,
+                    Date = t.Key.Date,
+                    Host = t.Key.Host,
                     Count = t.Count()
                 })
+                .OrderBy(t => t.Date)
+                .ThenBy(t => t.Host)
                 .ToListAsync(cancellationToken);
 
             return View(new ActivityPubQueueViewModel
