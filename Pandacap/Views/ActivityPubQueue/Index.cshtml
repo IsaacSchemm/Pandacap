@@ -11,7 +11,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var x in Model.InboundActivityTypeCounts)
+        @foreach (var x in Model.Inbound)
         {
             <tr>
                 <td>@x.ActivityType</td>
@@ -32,7 +32,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var x in Model.OutboundInboxDomainCounts)
+        @foreach (var x in Model.Outbound)
         {
             <tr>
                 <td>@x.Domain</td>

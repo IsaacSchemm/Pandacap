@@ -12,7 +12,7 @@ namespace Pandacap.Controllers
     {
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var inboundActivityTypeCounts = await pandacapDbContext.ActivityPubInboundActivities
+            var inbound = await pandacapDbContext.ActivityPubInboundActivities
                 .Select(a => new
                 {
                     a.ProcessedAt,
@@ -20,23 +20,31 @@ namespace Pandacap.Controllers
                 })
                 .AsAsyncEnumerable()
                 .GroupBy(t => t.ActivityType)
-                .Select(t => (t.Key, t.Count(a => a.ProcessedAt == null), t.Count()))
+                .Select(t => new ActivityPubQueueViewModel.InboundGroup
+                {
+                    ActivityType = t.Key,
+                    PendingCount = t.Count(a => a.ProcessedAt == null),
+                    Count = t.Count()
+                })
                 .ToListAsync(cancellationToken);
 
-            var outboundInboxDomainCounts = await pandacapDbContext.ActivityPubOutboundActivities
+            var outbound = await pandacapDbContext.ActivityPubOutboundActivities
                 .Select(a => a.Inbox)
                 .AsAsyncEnumerable()
-                .GroupBy(inbox =>
-                    Uri.TryCreate(inbox, UriKind.Absolute, out Uri? uri)
+                .GroupBy(inbox => Uri.TryCreate(inbox, UriKind.Absolute, out Uri? uri)
                     ? uri.Host
-                    : null)
-                .Select(t => (t.Key, t.Count()))
+                    : inbox)
+                .Select(t => new ActivityPubQueueViewModel.OutboundGroup
+                {
+                    Domain = t.Key,
+                    Count = t.Count()
+                })
                 .ToListAsync(cancellationToken);
 
             return View(new ActivityPubQueueViewModel
             {
-                InboundActivityTypeCounts = inboundActivityTypeCounts,
-                OutboundInboxDomainCounts = outboundInboxDomainCounts
+                Inbound = [.. inbound],
+                Outbound = [.. outbound]
             });
         }
     }

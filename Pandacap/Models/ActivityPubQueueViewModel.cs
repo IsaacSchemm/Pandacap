@@ -1,11 +1,26 @@
-﻿namespace Pandacap.Models
-{
-    public class ActivityPubQueueViewModel
-    {
-        public required IReadOnlyList<(string ActivityType, int PendingCount, int Count)> InboundActivityTypeCounts;
-        public required IReadOnlyList<(string? Domain, int Count)> OutboundInboxDomainCounts;
+﻿using Microsoft.FSharp.Collections;
 
-        public int InboundCount => InboundActivityTypeCounts.Sum(x => x.Count);
-        public int OutboundCount => OutboundInboxDomainCounts.Sum(x => x.Count);
+namespace Pandacap.Models
+{
+    public record ActivityPubQueueViewModel
+    {
+        public record InboundGroup
+        {
+            public required string ActivityType { get; init; }
+            public required int PendingCount { get; init; }
+            public required int Count { get; init; }
+        }
+
+        public record OutboundGroup
+        {
+            public required string Domain { get; init; }
+            public required int Count { get; init; }
+        }
+
+        public required FSharpSet<InboundGroup> Inbound;
+        public required FSharpSet<OutboundGroup> Outbound;
+
+        public int InboundCount => Inbound.Sum(x => x.Count);
+        public int OutboundCount => Outbound.Sum(x => x.Count);
     }
 }
