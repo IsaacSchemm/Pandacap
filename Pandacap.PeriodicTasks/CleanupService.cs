@@ -40,6 +40,25 @@ namespace Pandacap.PeriodicTasks
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task RemoveOldInboundActivitiesAsync(CancellationToken cancellationToken = default)
+        {
+            var lastWeek = DateTime.UtcNow - TimeSpan.FromDays(7);
+
+            while (true)
+            {
+                var activities = await pandacapDbContext.ActivityPubInboundActivities
+                    .Where(a => a.ReceivedAt < lastWeek)
+                    .OrderBy(a => a.ReceivedAt)
+                    .Take(100)
+                    .ToListAsync(cancellationToken);
+
+                if (activities.Count == 0)
+                    break;
+
+                await pandacapDbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
         public async Task RemoveOldOutboundActivitiesAsync(CancellationToken cancellationToken = default)
         {
             var lastWeek = DateTime.UtcNow - TimeSpan.FromDays(7);

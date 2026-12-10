@@ -19,15 +19,8 @@
         <a asp-controller="Favorites" asp-action="Index">Favorites (@Model.FavoritesCount)</a>
         @:&middot;
         <a asp-action="UploadAvatar">Avatar</a>
-
-        if (Model.RateLimits.Count > 0)
-        {
-            @:Rate limits:
-            foreach (var limit in Model.RateLimits)
-            {
-                @:@(limit.current)/@(limit.max)
-            }
-        }
+        @:&middot;
+        <a asp-controller="ActivityPubQueue" asp-action="Index">Queue</a>
     }
 </p>
 

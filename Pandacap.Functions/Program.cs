@@ -1,8 +1,7 @@
 using Azure.Identity;
 using DeviantArtFs;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using Pandacap.ActivityPub.Jobs;
 using Pandacap.ActivityPub.JsonLd;
 using Pandacap.ActivityPub.RemoteObjects;
 using Pandacap.ActivityPub.Services;
@@ -50,13 +49,23 @@ var host = new HostBuilder()
                 deviantArtClientSecret));
         }
 
-        DeploymentInformation.ApplicationHostname = Environment.GetEnvironmentVariable("ApplicationHostname")
+        DeploymentInformation.ActivityPubHostname = Environment.GetEnvironmentVariable("ActivityPubHostname")
+            ?? Environment.GetEnvironmentVariable("ApplicationHostname")
+            ?? throw new Exception("ApplicationHostname is not defined");
+
+        DeploymentInformation.ImageHostname = Environment.GetEnvironmentVariable("ImageHostname")
+            ?? Environment.GetEnvironmentVariable("ApplicationHostname")
+            ?? throw new Exception("ApplicationHostname is not defined");
+
+        DeploymentInformation.UIHostname = Environment.GetEnvironmentVariable("UIHostname")
+            ?? Environment.GetEnvironmentVariable("ApplicationHostname")
             ?? throw new Exception("ApplicationHostname is not defined");
 
         DeploymentInformation.Username = Environment.GetEnvironmentVariable("ActivityPubUsername")
             ?? throw new Exception("ActivityPubUsername is not defined");
 
         services
+            .AddActivityPubJobServices()
             .AddActivityPubOutboundServices()
             .AddActivityPubRemoteObjectServices()
             .AddATProtoServices()

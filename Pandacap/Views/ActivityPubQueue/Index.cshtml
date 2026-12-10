@@ -1,0 +1,47 @@
+﻿@model ActivityPubQueueViewModel
+
+<h1>Inbound (@Model.InboundCount)</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Type</th>
+            <th scope="col">Pending</th>
+            <th scope="col">Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var x in Model.Inbound)
+        {
+            <tr>
+                <td>@x.Date</td>
+                <td>@x.ActivityType</td>
+                <td>@x.PendingCount</td>
+                <td>@x.Count</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h1>Outbound (@Model.OutboundCount)</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Destination Host</th>
+            <th scope="col">Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var x in Model.Outbound)
+        {
+            <tr>
+                <td>@x.Date</td>
+                <td>@x.Host</td>
+                <td>@x.Count</td>
+            </tr>
+        }
+    </tbody>
+</table>

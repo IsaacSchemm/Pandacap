@@ -8,6 +8,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
 using Pandacap.ActivityPub.Services.Interfaces;
+using Pandacap.Configuration;
 using Pandacap.Constants;
 using Pandacap.Database;
 using Pandacap.Extensions;
@@ -50,7 +51,7 @@ namespace Pandacap.Controllers
                     ? []
                     : [new(
                         avatar.ContentType,
-                        $"https://{ActivityPubHostInformation.ApplicationHostname}/Blobs/Avatar/{avatar.Id}")],
+                        $"https://{DeploymentInformation.ImageHostname}/Blobs/Avatar/{avatar.Id}")],
                 links: [],
                 publicKeyPem: key,
                 username: ActivityPubHostInformation.Username,

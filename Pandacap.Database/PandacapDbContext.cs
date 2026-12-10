@@ -43,6 +43,7 @@ namespace Pandacap.Database
         public DbSet<StandardSiteDocumentFeedItem> StandardSiteDocumentFeedItems { get; set; }
         public DbSet<RemoteActivityPubAddressedPost> RemoteActivityPubAddressedPosts { get; set; }
         public DbSet<RemoteActivityPubReply> RemoteActivityPubReplies { get; set; }
+        public DbSet<ActivityPubInboundActivity> ActivityPubInboundActivities { get; set; }
         public DbSet<ActivityPubOutboundActivity> ActivityPubOutboundActivities { get; set; }
         public DbSet<ActivityPubFavorite> ActivityPubFavorites { get; set; }
         public DbSet<BlueskyPostFavorite> BlueskyPostFavorites { get; set; }
