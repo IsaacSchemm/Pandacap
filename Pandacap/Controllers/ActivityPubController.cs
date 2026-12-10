@@ -208,22 +208,16 @@ namespace Pandacap.Controllers
                 "https://www.w3.org/ns/activitystreams#Update"
             ];
 
-            private static readonly FSharpSet<string> Medium = [
-                "https://www.w3.org/ns/activitystreams#Delete"
-            ];
-
             private static readonly FSharpSet<string> Low = [
                 "https://www.w3.org/ns/activitystreams#Like",
-                "https://www.w3.org/ns/activitystreams#Dislike",
                 "https://www.w3.org/ns/activitystreams#Announce",
                 "https://ns.mia.jetzt/as#Bite"
             ];
 
             public static int GetNewActivityRejectionCount(string newActivityType) =>
                 High.Contains(newActivityType) ? 500
-                : Medium.Contains(newActivityType) ? 300
                 : Low.Contains(newActivityType) ? 100
-                : 10;
+                : 300;
         }
 
         private async Task<bool> ShouldAcceptActivityAsync(

@@ -87,11 +87,6 @@ type internal TrustedActivityPubInboxRequestHandler(
                         do! activityPubInboxActionHandler.MarkFollowerAsync(getId object, actorId, false, cancellationToken)
 
                 | "https://www.w3.org/ns/activitystreams#Like"
-                | "https://www.w3.org/ns/activitystreams#Dislike"
-                | "https://www.w3.org/ns/activitystreams#Flag"
-                | "https://www.w3.org/ns/activitystreams#Listen"
-                | "https://www.w3.org/ns/activitystreams#Read"
-                | "https://www.w3.org/ns/activitystreams#View"
                 | "https://www.w3.org/ns/activitystreams#Announce"
                 | "https://ns.mia.jetzt/as#Bite" ->
                     let tryParseUri str =
