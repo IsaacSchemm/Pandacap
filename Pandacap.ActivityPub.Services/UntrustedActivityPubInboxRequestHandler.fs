@@ -154,11 +154,6 @@ type internal UntrustedActivityPubInboxRequestHandler(
                     do! activityPubInboxActionHandler.MarkFollowerAsync(object.id, claimedActorId, requestAccepted, cancellationToken)
 
             | "https://www.w3.org/ns/activitystreams#Like"
-            | "https://www.w3.org/ns/activitystreams#Dislike"
-            | "https://www.w3.org/ns/activitystreams#Flag"
-            | "https://www.w3.org/ns/activitystreams#Listen"
-            | "https://www.w3.org/ns/activitystreams#Read"
-            | "https://www.w3.org/ns/activitystreams#View"
             | "https://ns.mia.jetzt/as#Bite" ->
                 // Record the activity type and add it to Notifications.
                 if targetsMyContent object.id then

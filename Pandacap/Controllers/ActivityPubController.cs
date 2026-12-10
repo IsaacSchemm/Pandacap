@@ -81,6 +81,10 @@ namespace Pandacap.Controllers
 
             // Pandacap limits the number of incoming ActivityPub activities per day.
             // Activities are counted together, but different activity types' limits kick in at different times.
+
+            if (ShouldIgnoreActivity(activityType))
+                return Accepted();
+
             if (!await ShouldAcceptActivityAsync(activityType, cancellationToken))
                 return StatusCode((int)HttpStatusCode.ServiceUnavailable);
 
@@ -208,11 +212,17 @@ namespace Pandacap.Controllers
                 "https://www.w3.org/ns/activitystreams#Update"
             ];
 
+            private static readonly FSharpSet<string> Medium = [
+                "https://www.w3.org/ns/activitystreams#Delete"
+            ];
+
             private static readonly FSharpSet<string> Low = [
                 "https://www.w3.org/ns/activitystreams#Like",
                 "https://www.w3.org/ns/activitystreams#Announce",
                 "https://ns.mia.jetzt/as#Bite"
             ];
+
+            public static readonly FSharpSet<string> All = [.. High, .. Medium, .. Low];
 
             public static int GetNewActivityRejectionCount(string newActivityType) =>
                 High.Contains(newActivityType) ? 500
@@ -234,5 +244,8 @@ namespace Pandacap.Controllers
 
             return activityCount < threshold;
         }
+
+        private bool ShouldIgnoreActivity(string activityType) =>
+            !ActivityTypeCategories.All.Contains(activityType);
     }
 }
