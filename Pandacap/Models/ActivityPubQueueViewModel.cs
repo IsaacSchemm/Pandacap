@@ -17,8 +17,8 @@ namespace Pandacap.Models
             public required int Count { get; init; }
         }
 
-        public required FSharpSet<InboundGroup> Inbound;
-        public required FSharpSet<OutboundGroup> Outbound;
+        public required FSharpList<InboundGroup> Inbound;
+        public required FSharpList<OutboundGroup> Outbound;
 
         public int InboundCount => Inbound.Sum(x => x.Count);
         public int OutboundCount => Outbound.Sum(x => x.Count);

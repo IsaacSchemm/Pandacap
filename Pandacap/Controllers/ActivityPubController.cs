@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FSharp.Collections;
 using Newtonsoft.Json.Linq;
 using Pandacap.ActivityPub.HttpSignatures.Discovery.Interfaces;
 using Pandacap.ActivityPub.HttpSignatures.Validation.Interfaces;
@@ -9,6 +10,7 @@ using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
 using Pandacap.ActivityPub.Services.Interfaces;
 using Pandacap.Database;
+using System.Net;
 using System.Text;
 
 namespace Pandacap.Controllers
@@ -75,6 +77,11 @@ namespace Pandacap.Controllers
 
             // Extract the type of the activity
             string activityType = expansionObj["@type"]![0]!.Value<string>()!;
+
+            // Pandacap limits the number of incoming ActivityPub activities per day.
+            // Activities are counted together, but different activity types' limits kick in at different times.
+            if (!await ShouldAcceptActivityAsync(activityType, cancellationToken))
+                return StatusCode((int)HttpStatusCode.ServiceUnavailable);
 
             // Find out which ActivityPub actor they say they are
             string actorId = expansionObj["https://www.w3.org/ns/activitystreams#actor"]![0]!["@id"]!.Value<string>()!;
@@ -188,5 +195,49 @@ namespace Pandacap.Controllers
             await activityPubOutboxProcessor.AttemptToSendPendingActivityAsync(
                 id,
                 cancellationToken);
+
+        public static class ActivityTypeCategories
+        {
+            private static readonly FSharpSet<string> High = [
+                "https://www.w3.org/ns/activitystreams#Follow",
+                "https://www.w3.org/ns/activitystreams#Undo",
+                "https://www.w3.org/ns/activitystreams#Accept",
+                "https://www.w3.org/ns/activitystreams#Reject",
+                "https://www.w3.org/ns/activitystreams#Create",
+                "https://www.w3.org/ns/activitystreams#Update"
+            ];
+
+            private static readonly FSharpSet<string> Medium = [
+                "https://www.w3.org/ns/activitystreams#Delete"
+            ];
+
+            private static readonly FSharpSet<string> Low = [
+                "https://www.w3.org/ns/activitystreams#Like",
+                "https://www.w3.org/ns/activitystreams#Dislike",
+                "https://www.w3.org/ns/activitystreams#Announce",
+                "https://ns.mia.jetzt/as#Bite"
+            ];
+
+            public static int GetNewActivityRejectionCount(string newActivityType) =>
+                High.Contains(newActivityType) ? 500
+                : Medium.Contains(newActivityType) ? 300
+                : Low.Contains(newActivityType) ? 100
+                : 10;
+        }
+
+        private async Task<bool> ShouldAcceptActivityAsync(
+            string activityType,
+            CancellationToken cancellationToken)
+        {
+            var today = DateTime.UtcNow.Date;
+
+            var activityCount = await pandacapDbContext.ActivityPubInboundActivities
+                .Where(a => a.ReceivedAt >= today)
+                .CountAsync(cancellationToken);
+
+            var threshold = ActivityTypeCategories.GetNewActivityRejectionCount(activityType);
+
+            return activityCount < threshold;
+        }
     }
 }

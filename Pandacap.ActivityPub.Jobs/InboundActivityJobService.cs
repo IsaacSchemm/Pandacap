@@ -31,7 +31,7 @@ namespace Pandacap.ActivityPub.Jobs
             await foreach (var activity in query.WithCancellation(cancellationToken))
             {
                 using var resp = await client.PostAsync(
-                    $"https://{DeploymentInformation.ApplicationHostname}/ActivityPub/ProcessActivity",
+                    $"https://{DeploymentInformation.ActivityPubHostname}/ActivityPub/ProcessActivity",
                     new FormUrlEncodedContent(
                         new Dictionary<string, string>
                         {
