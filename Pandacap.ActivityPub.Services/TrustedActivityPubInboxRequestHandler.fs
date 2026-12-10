@@ -12,8 +12,6 @@ type internal TrustedActivityPubInboxRequestHandler(
     activityPubInboxActionHandler: IActivityPubInboxActionHandler
 ) =
     interface IActivityPubInboxRequestHandler with
-        member _.RateLimits = []
-
         member _.ProcessInboxMessageAsync(expansionObj, myActorId, cancellationToken) = task {
             // Expand the JSON-LD object and extract the ID of the actor field.
 

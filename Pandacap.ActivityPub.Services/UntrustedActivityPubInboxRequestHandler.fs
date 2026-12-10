@@ -1,8 +1,6 @@
 namespace Pandacap.ActivityPub.Services
 
 open System
-open System.Collections.Generic
-open System.Threading
 open FSharp.Control
 open Newtonsoft.Json.Linq
 open Pandacap.ActivityPub.Inbox.Interfaces
@@ -14,45 +12,11 @@ exception ActivityTemporarilyRejectedException
 type CannotFetchObjectException(innerException: exn) =
     inherit exn("Cannot fetch the referenced ActivityPub object", innerException)
 
-type internal ActivityCategory =
-| AffectsAlreadyKnownObject
-| EnsuresContentIsReal
-| Unverified
-
 type internal ActorListSearchResult =
 | Found
 | NotFound
 | ListIsEmpty
-
-module internal UntrustedActivityPubInboxRequestGate =
-    let flag = new SemaphoreSlim(1, 1)
-
-    let verifiedContentActivityTimestamps = {| queue = new Queue<DateTimeOffset>(); max = 200 |}
-    let unverifiedContentActivityTimestamps = {| queue = new Queue<DateTimeOffset>(); max = 20 |}
-
-    let ensureActivityTypeIsNotTemporarilyBeingRejectedAsync (cat: ActivityCategory) (cancellationToken: CancellationToken) = task {
-        do! flag.WaitAsync(cancellationToken)
-        try
-            let collection =
-                match cat with
-                | AffectsAlreadyKnownObject
-                | EnsuresContentIsReal -> verifiedContentActivityTimestamps
-                | _ -> unverifiedContentActivityTimestamps
-
-            let (queue, max) = (collection.queue, collection.max)
-
-            let yesterday = DateTimeOffset.UtcNow.AddDays(-1)
-
-            while queue.Count > 1 && queue.Peek() < yesterday do
-                queue.Dequeue() |> ignore
-
-            if queue.Count >= max then
-                raise ActivityTemporarilyRejectedException
-
-            queue.Enqueue(DateTimeOffset.UtcNow)
-        finally
-            flag.Release() |> ignore
-    }
+| CannotFetchEntireList
 
 type internal UntrustedActivityPubInboxRequestHandler(
     activityPubRemoteActorService: IActivityPubRemoteActorService,
@@ -64,22 +28,26 @@ type internal UntrustedActivityPubInboxRequestHandler(
 
         let cachedSequence = AsyncSeq.cache list
 
-        let! present =
-            cachedSequence
-            |> AsyncSeq.choose (fun id ->
-                match Uri.TryCreate(id, UriKind.Absolute) with
-                | (true, uri) -> Some uri
-                | (false, _) -> None)
-            |> AsyncSeq.contains needle
+        try
+            let! present =
+                cachedSequence
+                |> AsyncSeq.choose (fun id ->
+                    match Uri.TryCreate(id, UriKind.Absolute) with
+                    | (true, uri) -> Some uri
+                    | (false, _) -> None)
+                |> AsyncSeq.contains needle
 
-        if present then
-            return Found
-        else
-            let! empty = AsyncSeq.isEmpty cachedSequence
+            if present then
+                return Found
+            else
+                let! empty = AsyncSeq.isEmpty cachedSequence
 
-            if empty
-            then return ListIsEmpty
-            else return NotFound
+                if empty
+                then return ListIsEmpty
+                else return NotFound
+        with ex ->
+            Console.Error.WriteLine(ex)
+            return CannotFetchEntireList
     }
 
     let fetchPostAsync actorId objectId cancellationToken = task {
@@ -94,14 +62,6 @@ type internal UntrustedActivityPubInboxRequestHandler(
     }
 
     interface IActivityPubInboxRequestHandler with
-        member _.RateLimits = [
-            for item in [
-                UntrustedActivityPubInboxRequestGate.verifiedContentActivityTimestamps
-                UntrustedActivityPubInboxRequestGate.unverifiedContentActivityTimestamps
-            ] do
-                (item.queue.Count, item.max)
-        ]
-
         member _.ProcessInboxMessageAsync(expansionObj, myActorId, cancellationToken) = task {
             // Extract the ID of the actor field from the expanded JSON-LD object.
 
@@ -143,14 +103,9 @@ type internal UntrustedActivityPubInboxRequestHandler(
                 | (Some uri, Some me) when uri.Host = me.Host -> true
                 | _ -> false
 
-            let gateTrafficAsync cat =
-                UntrustedActivityPubInboxRequestGate.ensureActivityTypeIsNotTemporarilyBeingRejectedAsync cat cancellationToken
-
             match activityType with
             | "https://www.w3.org/ns/activitystreams#Follow" ->
                 if object.id = myActorId then
-                    do! gateTrafficAsync Unverified
-
                     // We won't be added to their following collection until we send an Accept activity,
                     // and Follow activities are usually unresolvable, so let's just assume this is really them
                     // and add them to our followers list (which isn't public anyway).
@@ -160,49 +115,43 @@ type internal UntrustedActivityPubInboxRequestHandler(
 
             | "https://www.w3.org/ns/activitystreams#Undo" ->
                 if object.types |> Seq.contains("https://www.w3.org/ns/activitystreams#Follow") then
-                    do! gateTrafficAsync Unverified
-
                     let! known = activityPubInboxActionHandler.IsActorKnownAsync(object.id, cancellationToken)
                     if known then
-                        // Enumerate all actors that this actor still follows;
-                        // if other actors are on it, and we're not, then remove them from the list of users who follow us.
+                        // Enumerate all actors that the actor still follows.
+                        // If we're still on the list, then don't remove the follower record.
 
                         let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
                         let! result =
                             activityPubRemoteActorService.FetchFollowingAsync(claimedActor)
                             |> asyncSearchForActor myActorId
 
-                        match result with
-                        | Found ->
-                            ()
-                        | NotFound
-                        | ListIsEmpty ->
+                        if result <> Found then
                             do! activityPubInboxActionHandler.EraseFollowAsync(claimedActorId, cancellationToken)
 
                 // Undos for other activities (Like, Announce, etc.) would only affect
-                // non-public areas of the application, and are ignored here.
+                // non-public behavior of the application, and are ignored here.
 
-            | "https://www.w3.org/ns/activitystreams#Accept" ->
+            | "https://www.w3.org/ns/activitystreams#Accept"
+            | "https://www.w3.org/ns/activitystreams#Reject" ->
                 // Check to see if we're on the remote actor's list of users who follow them.
                 // If we are, mark our follow request as accepted; if not, mark it as not accepted.
 
                 let! known = activityPubInboxActionHandler.IsActorKnownAsync(object.id, cancellationToken)
                 if known then
-                    do! gateTrafficAsync AffectsAlreadyKnownObject
-
                     let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
                     let! result =
                         activityPubRemoteActorService.FetchFollowersAsync(claimedActor)
                         |> asyncSearchForActor myActorId
 
-                    match result with
-                    | Found
-                    | ListIsEmpty ->
-                        // Mark our following record for this user "accepted"
-                        do! activityPubInboxActionHandler.MarkFollowerAsync(object.id, claimedActorId, true, cancellationToken)
-                    | NotFound ->
-                        // Mark our following record for this user "not accepted"
-                        do! activityPubInboxActionHandler.MarkFollowerAsync(object.id, claimedActorId, false, cancellationToken)
+                    let requestAccepted =
+                        match result with
+                        | Found -> true
+                        | NotFound -> false
+
+                        // Guess based on the activity type (assume it's telling the truth)
+                        | ListIsEmpty | CannotFetchEntireList -> activityType.EndsWith("Accept")
+
+                    do! activityPubInboxActionHandler.MarkFollowerAsync(object.id, claimedActorId, requestAccepted, cancellationToken)
 
             | "https://www.w3.org/ns/activitystreams#Like"
             | "https://www.w3.org/ns/activitystreams#Dislike"
@@ -211,15 +160,11 @@ type internal UntrustedActivityPubInboxRequestHandler(
             | "https://www.w3.org/ns/activitystreams#Read"
             | "https://www.w3.org/ns/activitystreams#View"
             | "https://ns.mia.jetzt/as#Bite" ->
-                do! gateTrafficAsync Unverified
-
                 // Record the activity type and add it to Notifications.
                 if targetsMyContent object.id then
                     do! activityPubInboxActionHandler.RecordInteractionAsync(activityId, object.id, claimedActorId, activityType, cancellationToken)
 
             | "https://www.w3.org/ns/activitystreams#Announce" ->
-                do! gateTrafficAsync EnsuresContentIsReal
-
                 for targetObjectId in activityPubRemotePostService.GetAnnouncementSubjectIds(expansionObj) do
                     // Look for a matching activity near the top of the actor's outbox.
 
@@ -242,8 +187,6 @@ type internal UntrustedActivityPubInboxRequestHandler(
                             do! activityPubInboxActionHandler.RecordInteractionAsync(activityId, targetObjectId, claimedActorId, activityType, cancellationToken)
 
             | "https://www.w3.org/ns/activitystreams#Create" ->
-                do! gateTrafficAsync EnsuresContentIsReal
-
                 // Fetch the post itself from its original source, and then record it as appropriate.
                 let! remotePost = fetchPostAsync claimedActorId (object.id) cancellationToken
                 let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
@@ -254,16 +197,12 @@ type internal UntrustedActivityPubInboxRequestHandler(
                 if object.id = claimedActorId then
                     let! known = activityPubInboxActionHandler.IsActorKnownAsync(object.id, cancellationToken)
                     if known then
-                        do! gateTrafficAsync AffectsAlreadyKnownObject
-
                         // If this update is to the actor, update any matching follow and follower records
                         let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
                         do! activityPubInboxActionHandler.UpdateRemoteActorAsync(claimedActor, cancellationToken)
                 else
                     let! known = activityPubInboxActionHandler.IsPostKnownAsync(object.id, cancellationToken)
                     if known then
-                        do! gateTrafficAsync AffectsAlreadyKnownObject
-
                         try
                             // If this update is to a post we have recorded somewhere, fetch the new post and update that copy, if appropriate
                             let! remotePost = fetchPostAsync claimedActorId (object.id) cancellationToken
