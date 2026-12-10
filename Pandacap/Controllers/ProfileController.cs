@@ -95,10 +95,7 @@ namespace Pandacap.Controllers
                     FollowerCount = await pandacapDbContext.ActivityPubFollowers.CountAsync(cancellationToken),
                     FollowingCount = await EnumeratePublicFollowsAsync().CountAsync(cancellationToken),
                     FavoritesCount = await pandacapDbContext.ActivityPubFavorites.CountAsync(cancellationToken),
-                    VectorSearchEnabled = vectorSearchIndexClient.VectorSearchEnabled,
-                    RateLimits = User.Identity?.IsAuthenticated == true
-                        ? activityPubInboxRequestHandler.RateLimits
-                        : []
+                    VectorSearchEnabled = vectorSearchIndexClient.VectorSearchEnabled
                 };
             }
 

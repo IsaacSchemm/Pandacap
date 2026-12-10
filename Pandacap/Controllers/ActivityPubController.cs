@@ -181,7 +181,7 @@ namespace Pandacap.Controllers
             if (expansionObj == null)
                 return;
 
-            await activityPubInboxRequestHandler.ProcessVerifiedInboxMessageAsync(
+            await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
                 expansionObj,
                 ActivityPubHostInformation.ActorId,
                 cancellationToken);
