@@ -98,6 +98,8 @@ type internal ActivityPubRemoteActorService(
         let! cancellationToken = Async.CancellationToken
 
         try
+            do! Task.Delay(1000) |> Async.AwaitTask
+
             let uri = new Uri(url)
             let! json = requestHandler.GetJsonAsync(uri, cancellationToken) |> Async.AwaitTask
 
@@ -111,19 +113,18 @@ type internal ActivityPubRemoteActorService(
                 |> list "https://www.w3.org/ns/activitystreams#first"
                 |> first node_id
 
-            if not (isNull firstPage) then
+            // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
+            // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
+
+            let items =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#items"
+                |> combine "@list"
+                |> Seq.toList
+
+            if items = [] && not (isNull firstPage) && firstPage <> url then
                 yield! fetchListPage firstPage
             else
-                // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
-                // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
-
-                let items =
-                    object
-                    |> list "https://www.w3.org/ns/activitystreams#items"
-                    |> combine "@list"
-                    //|> Seq.map node_id
-                    |> Seq.toList
-
                 yield! items
 
                 let next =
