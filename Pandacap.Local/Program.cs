@@ -119,7 +119,7 @@ AddRecurringJob<OfflineNotificationsSynchronizationService>(Cron.HourInterval(8)
 AddRecurringJob<OfflinePlatformCacheSynchronizationService>(Cron.Weekly());
 AddRecurringJob<OutboundActivityCleanupService>(Cron.Daily());
 AddRecurringJob<OutboundActivityTriggerService>(Cron.Minutely());
-AddRecurringJob<OutboxService>(Cron.MinuteInterval(5));
+AddRecurringJob<OutboxService>(Cron.MinuteInterval(15));
 AddRecurringJob<RelationshipStatusUpdateService>(Cron.Hourly());
 AddRecurringJob<UnreadInboxPostCleanupService>(Cron.Weekly());
 

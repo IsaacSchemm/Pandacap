@@ -236,9 +236,9 @@ namespace Pandacap.Controllers
                             follower.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Assumed;
                             break;
                     }
-                }
 
-                await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                }
             }
 
             await foreach (var follow in pandacapDbContext.ActivityPubFollows
@@ -270,9 +270,9 @@ namespace Pandacap.Controllers
                             follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Assumed;
                             break;
                     }
-                }
 
-                await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                }
             }
         }
 

@@ -101,13 +101,11 @@ namespace Pandacap.Database
         public string? ApprovalStatusNote =>
             (ApprovalStatus, ApprovalCertainty) switch
             {
-                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Verified) => null,
-                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Pending) => "(pending)",
-                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Probable) => "(awaiting refresh)",
-                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Assumed) => null,
-                (RelationshipApprovalStatus.Unapproved, RelationshipApprovalCertainty.Verified) => "(unapproved)",
-                (RelationshipApprovalStatus.Unapproved, _) => "(likely unapproved)",
-                _ => $"({ApprovalStatus} {ApprovalCertainty})"
+                (_, RelationshipApprovalCertainty.Probable) => "(awaiting refresh)",
+                (_, RelationshipApprovalCertainty.Pending) => "(pending)",
+                (RelationshipApprovalStatus.Approved, _) => null,
+                (RelationshipApprovalStatus.Unapproved, _) => "(unapproved)",
+                _ => "(unrecognized status)"
             };
     }
 }
