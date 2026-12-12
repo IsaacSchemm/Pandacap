@@ -7,6 +7,7 @@ using Pandacap.Weasyl.Interfaces;
 namespace Pandacap.Outbox.Weasyl
 {
     internal class WeasylOutboxHandler(
+        IHttpClientFactory httpClientFactory,
         PandacapDbContext pandacapDbContext,
         IWeasylClientFactory weasylClientFactory,
         IEnumerable<IWeasylCredentials> weasylCredentials) : IOutboxDestination
@@ -43,8 +44,14 @@ namespace Pandacap.Outbox.Weasyl
             {
                 if (post.Images.FirstOrDefault() is Post.Image image)
                 {
-                    post.WeasylSubmitId = await client.UploadVisualAsync(
+                    using var httpClient = httpClientFactory.CreateClient();
+
+                    var data = await httpClient.GetByteArrayAsync(
                         post.GetImageUrl(image),
+                        cancellationToken);
+
+                    post.WeasylSubmitId = await client.UploadVisualAsync(
+                        data,
                         post.Title,
                         queued.Subtype,
                         queued.FolderId,

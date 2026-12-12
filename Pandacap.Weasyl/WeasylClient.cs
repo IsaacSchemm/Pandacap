@@ -187,7 +187,7 @@ namespace Pandacap.Weasyl
         }
 
         public async Task<int?> UploadVisualAsync(
-            string url,
+            byte[] data,
             string title,
             SubmissionType subtype,
             int? folderid,
@@ -197,8 +197,6 @@ namespace Pandacap.Weasyl
             CancellationToken cancellationToken)
         {
             using var client = CreateClient();
-            using var fileReq = await client.GetAsync(url, cancellationToken);
-            using var fileContent = fileReq.EnsureSuccessStatusCode().Content;
 
             using var req = new HttpRequestMessage(HttpMethod.Post, $"https://www.weasyl.com/submit/visual");
 
@@ -212,7 +210,7 @@ namespace Pandacap.Weasyl
             };
 
             formData.Add(
-                new ByteArrayContent(await fileContent.ReadAsByteArrayAsync(cancellationToken)),
+                new ByteArrayContent(data),
                 "submitfile",
                 "picture.dat");
 
