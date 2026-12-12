@@ -68,13 +68,9 @@ namespace Pandacap.Database
             Probable = 0,
 
             /// <summary>
-            /// Pandacap has sent a Follow request, but has not recieved an Accept or Reject activity yet.
-            /// </summary>
-            Pending = 1,
-
-            /// <summary>
-            /// Pandacap could not verify the status of the relationship by checking the actor's server,
-            /// either because there was an error, or because the actor does not make the relevant list public.
+            /// Pandacap could not verify the status of the relationship by checking the actor's server.
+            /// This could be because of an error, because Pandacap has sent a Follow request but has not recieved an
+            /// Accept or Reject activity yet, or because the remote actor does not make their relationships public.
             /// </summary>
             Assumed = 2,
 
@@ -102,9 +98,8 @@ namespace Pandacap.Database
             (ApprovalStatus, ApprovalCertainty) switch
             {
                 (_, RelationshipApprovalCertainty.Probable) => "(awaiting refresh)",
-                (_, RelationshipApprovalCertainty.Pending) => "(pending)",
                 (RelationshipApprovalStatus.Approved, _) => null,
-                (RelationshipApprovalStatus.Unapproved, _) => "(unapproved)",
+                (RelationshipApprovalStatus.Unapproved, _) => "(missing on remote)",
                 _ => "(unrecognized status)"
             };
     }

@@ -78,7 +78,7 @@ namespace Pandacap.Controllers
                 AddedAt = DateTimeOffset.UtcNow,
                 FollowGuid = followGuid,
                 ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Approved,
-                ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Pending,
+                ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Assumed,
                 Inbox = actor.Inbox,
                 SharedInbox = actor.SharedInbox,
                 PreferredUsername = actor.PreferredUsername,
