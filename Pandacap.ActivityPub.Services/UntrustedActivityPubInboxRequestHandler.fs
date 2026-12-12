@@ -161,25 +161,32 @@ type internal UntrustedActivityPubInboxRequestHandler(
 
             | "https://www.w3.org/ns/activitystreams#Announce" ->
                 for targetObjectId in activityPubRemotePostService.GetAnnouncementSubjectIds(expansionObj) do
-                    // Look for a matching activity near the top of the actor's outbox.
+                    // If it claims to be an Announce of one of our posts, add it to the Notifications section.
 
-                    let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
+                    if targetsMyContent targetObjectId then
+                        do! activityPubInboxActionHandler.RecordInteractionAsync(activityId, targetObjectId, claimedActorId, activityType, cancellationToken)
 
-                    let! existsInOutbox =
-                        activityPubRemoteActorService.FetchOutboxAsync(claimedActor)
-                        |> AsyncSeq.take 10
-                        |> AsyncSeq.contains {
-                            ActivityType = activityType
-                            Target = targetObjectId
-                        }
+                    // Before adding it to the inbox, look for a matching activity near the top of the actor's outbox.
 
-                    if existsInOutbox then
-                        do! activityPubInboxActionHandler.RecordAnnouncementAsync(claimedActor, activityId, targetObjectId, cancellationToken)
+                    try
+                        let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
 
-                        // If it's an Announce of one of our posts, add it to the Notifications section as well.
+                        let! existsInOutbox =
+                            activityPubRemoteActorService.FetchOutboxAsync(claimedActor)
+                            |> AsyncSeq.take 10
+                            |> AsyncSeq.contains {
+                                ActivityType = activityType
+                                Target = targetObjectId
+                            }
 
-                        if targetsMyContent targetObjectId then
-                            do! activityPubInboxActionHandler.RecordInteractionAsync(activityId, targetObjectId, claimedActorId, activityType, cancellationToken)
+                        if existsInOutbox then
+                            do! activityPubInboxActionHandler.RecordAnnouncementAsync(claimedActor, activityId, targetObjectId, cancellationToken)
+                        else
+                            failwith "Activity not found near top of actor's outbox"
+                    with ex ->
+                        Console.Error.WriteLine(ex)
+
+                        // Take no other action on the activity; do not raise an error
 
             | "https://www.w3.org/ns/activitystreams#Create" ->
                 // Fetch the post itself from its original source, and then record it as appropriate.

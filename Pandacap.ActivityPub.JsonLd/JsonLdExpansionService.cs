@@ -20,12 +20,23 @@ namespace Pandacap.ActivityPub.JsonLd
             }
             catch (JsonLdError)
             {
+                RemoveContext(jObject);
+
                 jObject["@context"] = new JArray(
                     new JValue("https://www.w3.org/ns/activitystreams"),
                     new JValue("https://w3id.org/security/v1"));
 
                 return JsonLdProcessor.Expand(jObject, options).First();
             }
+        }
+
+        private void RemoveContext(JToken token)
+        {
+            if (token is JObject obj && obj["@context"] is JToken context)
+                obj["@context"] = new JArray();
+
+            foreach (var child in token.Children())
+                RemoveContext(child);
         }
 
         private class CustomDocumentLoader(IMemoryCache memoryCache) : DocumentLoader
