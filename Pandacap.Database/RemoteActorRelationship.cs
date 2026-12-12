@@ -44,19 +44,19 @@ namespace Pandacap.Database
         /// </summary>
         public string? Url { get; set; }
 
-        public enum RelationshipApproval
+        public enum RelationshipApprovalStatus
         {
-            /// <summary>
-            /// The remote actor has the equivalent relationship on their end.
-            /// </summary>
-            Approved = 0,
-
             /// <summary>
             /// The remote actor does not have the equivalent relationship on their end;
             /// they may have rejected (or not yet accepted) a follow request from Pandacap,
             /// or reversed their own follow request.
             /// </summary>
-            Unapproved = 1,
+            Unapproved = 0,
+
+            /// <summary>
+            /// The remote actor has the equivalent relationship on their end.
+            /// </summary>
+            Approved = 1,
         }
 
         public enum RelationshipApprovalCertainty
@@ -68,21 +68,26 @@ namespace Pandacap.Database
             Probable = 0,
 
             /// <summary>
+            /// Pandacap has sent a Follow request, but has not recieved an Accept or Reject activity yet.
+            /// </summary>
+            Pending = 1,
+
+            /// <summary>
             /// Pandacap could not verify the status of the relationship by checking the actor's server,
             /// either because there was an error, or because the actor does not make the relevant list public.
             /// </summary>
-            Assumed = 1,
+            Assumed = 2,
 
             /// <summary>
             /// The approval status has been confirmed by checking verified data from the remote actor's server.
             /// </summary>
-            Verified = 2,
+            Verified = 3,
         }
 
         /// <summary>
         /// The status of the relationship between this actor and the Pandacap actor.
         /// </summary>
-        public RelationshipApproval Approval { get; set; }
+        public RelationshipApprovalStatus ApprovalStatus { get; set; }
 
         /// <summary>
         /// The level of Pandacap's knowledge of the relationship approval status.
@@ -94,13 +99,15 @@ namespace Pandacap.Database
         /// </summary>
         [NotMapped]
         public string? ApprovalStatusNote =>
-            (Approval, ApprovalCertainty) switch
+            (ApprovalStatus, ApprovalCertainty) switch
             {
-                (RelationshipApproval.Approved, RelationshipApprovalCertainty.Verified) => null,
-                (RelationshipApproval.Approved, _) => "(likely approved)",
-                (RelationshipApproval.Unapproved, RelationshipApprovalCertainty.Verified) => "(pending or rejected)",
-                (RelationshipApproval.Unapproved, _) => "(likely pending or rejected)",
-                _ => $"({Approval} {ApprovalCertainty})"
+                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Verified) => null,
+                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Pending) => "(pending)",
+                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Probable) => "(awaiting refresh)",
+                (RelationshipApprovalStatus.Approved, RelationshipApprovalCertainty.Assumed) => null,
+                (RelationshipApprovalStatus.Unapproved, RelationshipApprovalCertainty.Verified) => "(unapproved)",
+                (RelationshipApprovalStatus.Unapproved, _) => "(likely unapproved)",
+                _ => $"({ApprovalStatus} {ApprovalCertainty})"
             };
     }
 }

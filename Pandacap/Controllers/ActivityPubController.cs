@@ -221,12 +221,12 @@ namespace Pandacap.Controllers
                     switch (result)
                     {
                         case RelationshipListCheckResult.Found:
-                            follower.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follower.ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Approved;
                             follower.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
                             break;
 
                         case RelationshipListCheckResult.NotFound:
-                            follower.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follower.ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Unapproved;
                             follower.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
                             break;
 
@@ -255,12 +255,12 @@ namespace Pandacap.Controllers
                     switch (result)
                     {
                         case RelationshipListCheckResult.Found:
-                            follow.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follow.ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Approved;
                             follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
                             break;
 
                         case RelationshipListCheckResult.NotFound:
-                            follow.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follow.ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Unapproved;
                             follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
                             break;
 
