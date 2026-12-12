@@ -1,0 +1,17 @@
+﻿using Pandacap.ActivityPub.Jobs.Interfaces;
+
+namespace Pandacap.Local
+{
+    public class RelationshipStatusUpdateService(IServiceScopeFactory serviceScopeFactory) : IPandacapBackgroundService
+    {
+        public async Task RunAsync(CancellationToken cancellationToken)
+        {
+            using var scope = serviceScopeFactory.CreateScope();
+
+            var service = scope.ServiceProvider
+                .GetRequiredService<IRelationshipStatusUpdateService>();
+
+            await service.UpdateAllAsync(cancellationToken);
+        }
+    }
+}

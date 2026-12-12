@@ -10,7 +10,8 @@ namespace Pandacap.Functions
         IBridgedPostLinker bridgedPostLinker,
         IFeedRefresher feedRefresher,
         IInboundActivityJobService inboundActivityJobService,
-        IOutboundActivityJobService outboundActivityJobService)
+        IOutboundActivityJobService outboundActivityJobService,
+        IRelationshipStatusUpdateService relationshipStatusUpdateService)
     {
         [Function("RedundancyJobDaily")]
         public async Task Run([TimerTrigger("40 45 12 * * *")] TimerInfo _)
@@ -33,6 +34,13 @@ namespace Pandacap.Functions
 
             await inboundActivityJobService.ProcessAllAsync(
                 olderThan: DateTimeOffset.UtcNow.AddHours(-1),
+                CancellationToken.None);
+
+            await inboundActivityJobService.ProcessAllAsync(
+                olderThan: DateTimeOffset.UtcNow.AddHours(-1),
+                CancellationToken.None);
+
+            await relationshipStatusUpdateService.UpdateAllAsync(
                 CancellationToken.None);
 
             await bridgedPostLinker.LinkAllBridgedPostsAsync();

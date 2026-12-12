@@ -97,6 +97,7 @@ builder.Services
     .AddTransient<OutboundActivityCleanupService>()
     .AddTransient<OutboundActivityTriggerService>()
     .AddTransient<OutboxService>()
+    .AddTransient<RelationshipStatusUpdateService>()
     .AddTransient<UnreadInboxPostCleanupService>();
 
 var app = builder.Build();
@@ -119,6 +120,7 @@ AddRecurringJob<OfflinePlatformCacheSynchronizationService>(Cron.Weekly());
 AddRecurringJob<OutboundActivityCleanupService>(Cron.Daily());
 AddRecurringJob<OutboundActivityTriggerService>(Cron.Minutely());
 AddRecurringJob<OutboxService>(Cron.MinuteInterval(5));
+AddRecurringJob<RelationshipStatusUpdateService>(Cron.Hourly());
 AddRecurringJob<UnreadInboxPostCleanupService>(Cron.Weekly());
 
 app.Run($"http://+:5002");

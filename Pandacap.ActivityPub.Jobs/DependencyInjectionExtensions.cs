@@ -8,6 +8,7 @@ namespace Pandacap.ActivityPub.Jobs
         public static IServiceCollection AddActivityPubJobServices(this IServiceCollection serviceCollection) =>
             serviceCollection
             .AddScoped<IInboundActivityJobService, InboundActivityJobService>()
-            .AddScoped<IOutboundActivityJobService, OutboundActivityJobService>();
+            .AddScoped<IOutboundActivityJobService, OutboundActivityJobService>()
+            .AddScoped<IRelationshipStatusUpdateService, RelationshipStatusUpdateService>();
     }
 }
