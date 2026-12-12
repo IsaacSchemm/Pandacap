@@ -1,6 +1,4 @@
-﻿using Pandacap.Weasyl.Interfaces;
-
-namespace Pandacap.Weasyl
+﻿namespace Pandacap.Weasyl
 {
     internal class WeasylHttpHandlerProvider
     {
