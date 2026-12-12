@@ -14,6 +14,7 @@ namespace Pandacap.ActivityPub.Inbox
     internal class ActivityPubInboxActionHandler(
         IActivityPubRelationshipTranslator activityPubRelationshipTranslator,
         IActivityPubRemotePostService activityPubRemotePostService,
+        IActivityPubRequestHandler activityPubRequestHandler,
         IReplyCollationService replyCollationService,
         PandacapDbContext pandacapDbContext) : IActivityPubInboxActionHandler
     {
@@ -141,15 +142,15 @@ namespace Pandacap.ActivityPub.Inbox
             // This Accept activity must contain the entire Follow activity, not just its ID
             // (needed for Pixelfed compatibility, late 2026).
 
-            pandacapDbContext.ActivityPubOutboundActivities.Add(new ActivityPubOutboundActivity
-            {
-                Id = Guid.NewGuid(),
-                Inbox = actor.Inbox,
-                JsonBody = activityPubRelationshipTranslator.BuildFollowAccept(
+            // Send the activity immediately so the remote actor can process it
+            // before Pandacap's next actor relationship refresh.
+
+            await activityPubRequestHandler.PostAsync(
+                new Uri(actor.Inbox),
+                activityPubRelationshipTranslator.BuildFollowAccept(
                     followActivityId,
                     actor.Id),
-                StoredAt = DateTimeOffset.UtcNow
-            });
+                cancellationToken);
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
