@@ -42,6 +42,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Pandacap.ActivityPub.Favorites\Pandacap.ActivityPub.Favorites.csproj" />
+    <ProjectReference Include="..\Pandacap.ActivityPub.FollowerSynchronization\Pandacap.ActivityPub.FollowerSynchronization.csproj" />
     <ProjectReference Include="..\Pandacap.ActivityPub.HttpSignatures.Discovery\Pandacap.ActivityPub.HttpSignatures.Discovery.csproj" />
     <ProjectReference Include="..\Pandacap.ActivityPub.HttpSignatures.Validation\Pandacap.ActivityPub.HttpSignatures.Validation.fsproj" />
     <ProjectReference Include="..\Pandacap.ActivityPub.Inbox\Pandacap.ActivityPub.Inbox.csproj" />

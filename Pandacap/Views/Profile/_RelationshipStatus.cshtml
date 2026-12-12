@@ -1,0 +1,6 @@
+﻿@using Pandacap.Database
+
+@if (User.Identity?.IsAuthenticated == true && Model is RemoteActorRelationship f)
+{
+    @:@f.ApprovalStatusNote
+}

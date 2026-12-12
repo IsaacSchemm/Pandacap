@@ -16,11 +16,6 @@ namespace Pandacap.Database
         public Guid FollowGuid { get; set; }
 
         /// <summary>
-        /// Whether the remote actor has accepted the follow request.
-        /// </summary>
-        public bool Accepted { get; set; }
-
-        /// <summary>
         /// Whether to ignore images from this actor's posts when adding them to the inbox (sending them to the Text Posts section).
         /// </summary>
         public bool IgnoreImages { get; set; }

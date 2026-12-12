@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Pandacap.Database
 {
@@ -42,5 +43,64 @@ namespace Pandacap.Database
         /// The URL of the actor's profile page, if any.
         /// </summary>
         public string? Url { get; set; }
+
+        public enum RelationshipApproval
+        {
+            /// <summary>
+            /// The remote actor has the equivalent relationship on their end.
+            /// </summary>
+            Approved = 0,
+
+            /// <summary>
+            /// The remote actor does not have the equivalent relationship on their end;
+            /// they may have rejected (or not yet accepted) a follow request from Pandacap,
+            /// or reversed their own follow request.
+            /// </summary>
+            Unapproved = 1,
+        }
+
+        public enum RelationshipApprovalCertainty
+        {
+            /// <summary>
+            /// A Follow, Accept(Follow), Reject(Follow), or Undo(Follow) activity has been recieved,
+            /// but Pandacap hasn't checked the remote actor's server yet.
+            /// </summary>
+            Probable = 0,
+
+            /// <summary>
+            /// Pandacap could not verify the status of the relationship by checking the actor's server,
+            /// either because there was an error, or because the actor does not make the relevant list public.
+            /// </summary>
+            Assumed = 1,
+
+            /// <summary>
+            /// The approval status has been confirmed by checking verified data from the remote actor's server.
+            /// </summary>
+            Verified = 2,
+        }
+
+        /// <summary>
+        /// The status of the relationship between this actor and the Pandacap actor.
+        /// </summary>
+        public RelationshipApproval Approval { get; set; }
+
+        /// <summary>
+        /// The level of Pandacap's knowledge of the relationship approval status.
+        /// </summary>
+        public RelationshipApprovalCertainty ApprovalCertainty { get; set; }
+
+        /// <summary>
+        /// A parenthetical note about the relationship's approval status. Can be null.
+        /// </summary>
+        [NotMapped]
+        public string? ApprovalStatusNote =>
+            (Approval, ApprovalCertainty) switch
+            {
+                (RelationshipApproval.Approved, RelationshipApprovalCertainty.Verified) => null,
+                (RelationshipApproval.Approved, _) => "(likely approved)",
+                (RelationshipApproval.Unapproved, RelationshipApprovalCertainty.Verified) => "(pending or rejected)",
+                (RelationshipApproval.Unapproved, _) => "(likely pending or rejected)",
+                _ => $"({Approval} {ApprovalCertainty})"
+            };
     }
 }

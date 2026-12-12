@@ -98,8 +98,6 @@ type internal ActivityPubRemoteActorService(
         let! cancellationToken = Async.CancellationToken
 
         try
-            do! Task.Delay(1000) |> Async.AwaitTask
-
             let uri = new Uri(url)
             let! json = requestHandler.GetJsonAsync(uri, cancellationToken) |> Async.AwaitTask
 

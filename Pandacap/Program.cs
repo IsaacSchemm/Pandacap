@@ -8,6 +8,7 @@ using Microsoft.Extensions.Azure;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Pandacap;
 using Pandacap.ActivityPub.Favorites;
+using Pandacap.ActivityPub.FollowerSynchronization;
 using Pandacap.ActivityPub.HttpSignatures.Discovery;
 using Pandacap.ActivityPub.HttpSignatures.Validation;
 using Pandacap.ActivityPub.Inbox;
@@ -160,6 +161,7 @@ DeploymentInformation.Username = builder.Configuration["ActivityPubUsername"]
 
 builder.Services
     .AddActivityPubFavoritesHandler()
+    .AddActivityPubFollowerSynchronizationServices()
     .AddActivityPubInboundServices()
     .AddActivityPubInboxHandler()
     .AddActivityPubKeyFinder()

@@ -97,8 +97,16 @@ namespace Pandacap.ActivityPub.Inbox
                 .ToListAsync(cancellationToken);
 
             foreach (var follow in follows)
+            {
                 if (followId.Contains($"{follow.FollowGuid}"))
-                    follow.Accepted = accepted;
+                {
+                    follow.Approval = accepted
+                        ? RemoteActorRelationship.RelationshipApproval.Approved
+                        : RemoteActorRelationship.RelationshipApproval.Unapproved;
+
+                    follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Probable;
+                }
+            }
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
@@ -117,6 +125,8 @@ namespace Pandacap.ActivityPub.Inbox
                 {
                     ActorId = actor.Id,
                     AddedAt = DateTimeOffset.UtcNow,
+                    Approval = RemoteActorRelationship.RelationshipApproval.Approved,
+                    ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Probable,
                     Inbox = actor.Inbox,
                     SharedInbox = actor.SharedInbox,
                     PreferredUsername = actor.PreferredUsername,

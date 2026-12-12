@@ -24,16 +24,7 @@ else
                 <span class="text">
                     <strong>
                         <a href="@item.LinkUrl">@item.Username</a>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            if (item is ActivityPubFollow f)
-                            {
-                                if (!f.Accepted)
-                                {
-                                    @:(pending)
-                                }
-                            }
-                        }
+                        <partial name="_RelationshipStatus" for="@item" />
                     </strong>
 
                     <br />

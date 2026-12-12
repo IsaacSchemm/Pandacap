@@ -2,12 +2,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.FSharp.Collections;
 using Newtonsoft.Json.Linq;
+using Pandacap.ActivityPub.FollowerSynchronization.Interfaces;
 using Pandacap.ActivityPub.HttpSignatures.Discovery.Interfaces;
 using Pandacap.ActivityPub.HttpSignatures.Validation.Interfaces;
 using Pandacap.ActivityPub.HttpSignatures.Validation.Models;
 using Pandacap.ActivityPub.JsonLd.Interfaces;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
+using Pandacap.ActivityPub.RemoteObjects.Interfaces;
 using Pandacap.ActivityPub.Services;
 using Pandacap.ActivityPub.Services.Interfaces;
 using Pandacap.Database;
@@ -22,6 +24,7 @@ namespace Pandacap.Controllers
         IActivityPubKeyFinder activityPubKeyFinder,
         IActivityPubOutboxProcessor activityPubOutboxProcessor,
         IActivityPubPostTranslator postTranslator,
+        IActivityPubRelationshipListService activityPubRelationshipListService,
         IActivityPubRelationshipTranslator relationshipTranslator,
         IActivityPubSignatureValidator activityPubSignatureValidator,
         IJsonLdExpansionService expansionService,
@@ -201,6 +204,78 @@ namespace Pandacap.Controllers
                 id,
                 cancellationToken);
 
+        [HttpPost]
+        public async Task UpdateRelationshipStatus(string actorId, CancellationToken cancellationToken)
+        {
+            await foreach (var follower in pandacapDbContext.ActivityPubFollowers
+                .Where(f => f.ActorId == actorId)
+                .AsAsyncEnumerable())
+            {
+                if (follower.ApprovalCertainty == RemoteActorRelationship.RelationshipApprovalCertainty.Probable)
+                {
+                    var result = await activityPubRelationshipListService.SearchRemoteFollowingAsync(
+                        follower.ActorId,
+                        ActivityPubHostInformation.ActorId,
+                        cancellationToken);
+
+                    switch (result)
+                    {
+                        case RelationshipListCheckResult.Found:
+                            follower.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follower.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
+                            break;
+
+                        case RelationshipListCheckResult.NotFound:
+                            follower.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follower.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
+                            break;
+
+                        case RelationshipListCheckResult.CouldNotEnumerate:
+                        case RelationshipListCheckResult.NoActors:
+                        case RelationshipListCheckResult.OneActor:
+                            follower.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Assumed;
+                            break;
+                    }
+                }
+
+                await pandacapDbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            await foreach (var follow in pandacapDbContext.ActivityPubFollows
+                .Where(f => f.ActorId == actorId)
+                .AsAsyncEnumerable())
+            {
+                if (follow.ApprovalCertainty == RemoteActorRelationship.RelationshipApprovalCertainty.Probable)
+                {
+                    var result = await activityPubRelationshipListService.SearchRemoteFollowersAsync(
+                        follow.ActorId,
+                        ActivityPubHostInformation.ActorId,
+                        cancellationToken);
+
+                    switch (result)
+                    {
+                        case RelationshipListCheckResult.Found:
+                            follow.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
+                            break;
+
+                        case RelationshipListCheckResult.NotFound:
+                            follow.Approval = RemoteActorRelationship.RelationshipApproval.Approved;
+                            follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Verified;
+                            break;
+
+                        case RelationshipListCheckResult.CouldNotEnumerate:
+                        case RelationshipListCheckResult.NoActors:
+                        case RelationshipListCheckResult.OneActor:
+                            follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Assumed;
+                            break;
+                    }
+                }
+
+                await pandacapDbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
         public static class ActivityTypeCategories
         {
             private static readonly FSharpSet<string> High = [
@@ -245,7 +320,7 @@ namespace Pandacap.Controllers
             return activityCount < threshold;
         }
 
-        private bool ShouldIgnoreActivity(string activityType) =>
+        private static bool ShouldIgnoreActivity(string activityType) =>
             !ActivityTypeCategories.All.Contains(activityType);
     }
 }
