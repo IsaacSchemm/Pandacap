@@ -290,14 +290,14 @@ namespace Pandacap.Controllers
                 "https://www.w3.org/ns/activitystreams#Undo",
                 "https://www.w3.org/ns/activitystreams#Accept",
                 "https://www.w3.org/ns/activitystreams#Reject",
+                "https://www.w3.org/ns/activitystreams#Like",
+                "https://ns.mia.jetzt/as#Bite",
                 "https://www.w3.org/ns/activitystreams#Create",
                 "https://www.w3.org/ns/activitystreams#Update"
             ];
 
             private static readonly FSharpSet<string> Medium = [
-                "https://www.w3.org/ns/activitystreams#Delete",
-                "https://www.w3.org/ns/activitystreams#Like",
-                "https://ns.mia.jetzt/as#Bite"
+                "https://www.w3.org/ns/activitystreams#Delete"
             ];
 
             private static readonly FSharpSet<string> Low = [

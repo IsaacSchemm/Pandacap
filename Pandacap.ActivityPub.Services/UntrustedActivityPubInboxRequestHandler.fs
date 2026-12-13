@@ -188,20 +188,20 @@ type internal UntrustedActivityPubInboxRequestHandler(
 
             | "https://www.w3.org/ns/activitystreams#Update"
             | "https://www.w3.org/ns/activitystreams#Delete" ->
-                if object.id = claimedActorId then
+                if activityType = "https://www.w3.org/ns/activitystreams#Update" && object.id = claimedActorId then
                     let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
                     do! activityPubInboxActionHandler.UpdateRemoteActorAsync(claimedActor, cancellationToken)
-                else
-                    let! known = activityPubInboxActionHandler.IsPostKnownAsync(object.id, cancellationToken)
-                    if known then
-                        try
-                            // If this update is to a post we have recorded somewhere, fetch the new post and update that copy, if appropriate
-                            let! remotePost = fetchPostAsync claimedActorId object.id
-                            let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
-                            do! activityPubInboxActionHandler.UpdatePostAsync(claimedActor, remotePost, cancellationToken)
-                        with :? CannotFetchObjectException ->
-                            // If this update is to a post we have recorded somewhere, delete it, if appropriate.
-                            do! activityPubInboxActionHandler.ErasePostAsync(claimedActorId, object.id, cancellationToken)
+
+                let! known = activityPubInboxActionHandler.IsPostKnownAsync(object.id, cancellationToken)
+                if known then
+                    try
+                        // If this update is to a post we have recorded somewhere, fetch the new post and update that copy, if appropriate
+                        let! remotePost = fetchPostAsync claimedActorId object.id
+                        let! claimedActor = activityPubRemoteActorService.FetchActorAsync(claimedActorId, cancellationToken)
+                        do! activityPubInboxActionHandler.UpdatePostAsync(claimedActor, remotePost, cancellationToken)
+                    with :? CannotFetchObjectException ->
+                        // If this update is to a post we have recorded somewhere, delete it, if appropriate.
+                        do! activityPubInboxActionHandler.ErasePostAsync(claimedActorId, object.id, cancellationToken)
 
             | _ -> ()
 

@@ -124,7 +124,6 @@ namespace Pandacap.ActivityPub.Inbox
                 {
                     ActorId = actor.Id,
                     AddedAt = DateTimeOffset.UtcNow,
-                    RemoteRelationshipStatus = RemoteRelationshipStatus.PendingPresent,
                     Inbox = actor.Inbox,
                     SharedInbox = actor.SharedInbox,
                     PreferredUsername = actor.PreferredUsername,
@@ -135,16 +134,18 @@ namespace Pandacap.ActivityPub.Inbox
                 pandacapDbContext.ActivityPubFollowers.Add(existing);
             }
 
-            existing.RemoteRelationshipStatus = RemoteRelationshipStatus.PendingPresent;
+            // We don't know how long it will take this actor to process our
+            // Accept activity, and we won't show up in their following list
+            // until then, so just assume that they are following us, unless
+            // we recieve an Undo later.
 
-            // Queue an Accept notification to be sent to this actor.
+            existing.RemoteRelationshipStatus = RemoteRelationshipStatus.AssumedPresent;
+
+            // Send an Accept notification to this actor.
             // (Pandacap automatically approves all ActivityPub followers.)
 
             // This Accept activity must contain the entire Follow activity, not just its ID
             // (needed for Pixelfed compatibility, late 2026).
-
-            // Send the activity immediately so the remote actor can process it
-            // before Pandacap's next actor relationship refresh.
 
             await activityPubRequestHandler.PostAsync(
                 new Uri(actor.Inbox),
