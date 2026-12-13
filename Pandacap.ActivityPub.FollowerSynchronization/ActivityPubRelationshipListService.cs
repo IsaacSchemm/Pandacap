@@ -45,7 +45,7 @@ namespace Pandacap.ActivityPub.FollowerSynchronization
 
                 await foreach (var item in generateAsyncSeq(actor).WithCancellation(cancellationToken))
                 {
-                    if (item == needle)
+                    if (ActorIdMatches(item, needle))
                     {
                         return RelationshipListCheckResult.Found;
                     }
@@ -65,6 +65,15 @@ namespace Pandacap.ActivityPub.FollowerSynchronization
                 Console.Error.WriteLine(ex);
                 return RelationshipListCheckResult.CouldNotEnumerate;
             }
+        }
+
+        private static bool ActorIdMatches(string id1, string id2)
+        {
+            if (id1 == id2) return true;
+
+            return Uri.TryCreate(id1, UriKind.Absolute, out var uri1)
+                && Uri.TryCreate(id2, UriKind.Absolute, out var uri2)
+                && uri1 == uri2;
         }
     }
 }

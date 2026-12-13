@@ -19,11 +19,6 @@ namespace Pandacap.ActivityPub.Jobs
 
             var query1 = await pandacapDbContext.ActivityPubFollowers
                 .AsNoTracking()
-                .Select(r => new
-                {
-                    r.ActorId,
-                    r.RemoteRelationshipStatus
-                })
                 .AsAsyncEnumerable()
                 .Where(r => r.RemoteRelationshipStatus.IsPending())
                 .Select(r => r.ActorId)
@@ -31,11 +26,6 @@ namespace Pandacap.ActivityPub.Jobs
 
             var query2 = await pandacapDbContext.ActivityPubFollows
                 .AsNoTracking()
-                .Select(r => new
-                {
-                    r.ActorId,
-                    r.RemoteRelationshipStatus
-                })
                 .AsAsyncEnumerable()
                 .Where(r => r.RemoteRelationshipStatus.IsPending())
                 .Select(r => r.ActorId)
