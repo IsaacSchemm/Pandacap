@@ -2,7 +2,8 @@
 
 Demo: https://pandacap-demo-gsasaqfrfqffa6b4.eastus-01.azurewebsites.net/
 
-A single-user hobby project (built on .NET and Azure) that combines a public art gallery and a private feed reader, with crossposting and ActivityPub S2S support.
+A single-user hobby project (built on .NET and Azure) that combines a public art gallery and a private feed reader,
+with art crossposting and ActivityPub S2S support.
 
 ## Features
 
@@ -19,16 +20,17 @@ A single-user hobby project (built on .NET and Azure) that combines a public art
     * Checkboxes are used to remove posts you've read from the inbox
     * Non-ActivityPub posts are periodically imported in the background
 * View **notifications** from activity on your posts or from your attached accounts
-    * Pandacap can link with Bridgy Fed and Constellation to discover the bridged Bluesky versions of your posts and include interactions with them in the notifications page
+    * Pandacap can link with Bridgy Fed and Constellation to discover the bridged Bluesky versions of your recent posts and include interactions with them in the notifications page
 * Configure **canonical tags** which indicate characters, species, or settings depicted or artistic mediums used, and attach these tags to image posts
 * Add posts to your **favorites**
     * ActivityPub and Bluesky posts can be added manually
     * Favorites from DeviantArt, Fur Affinity, and Weasyl are imported automatically
 
-## Some things Pandacap cannot do
+## Some things Pandacap is not built to do
 
+* Run without Azure services (Cosmos DB and Blob Storage for data, Key Vault for the ActivityPub signing key)
 * Host more than one user
-* Share / boost / repost
+* Send `Announce` activities (share / boost / repost)
 * Follow hashtags
 * Attach more than one image to a post
 
@@ -38,10 +40,10 @@ A single-user hobby project (built on .NET and Azure) that combines a public art
 2. Pandacap should not show any content to logged-out users unless it was either created or put there by the admin.
 3. Pandacap's feed reader should keep shares separate from original content, and keep image content separate from text.
 4. Pandacap should use an inbox paradigm for incoming content: posts should be added to the inbox when they arrive, and manually removed by the admin after they've read them.
-5. No page on Pandacap should have infinite scroll by default; pages should have a maximum length and present a "next page" button when appropriate.
+5. No page on Pandacap should have infinite scroll; pages should have a maximum length and present a "next page" button when appropriate.
 6. Pandacap should be deployable to Microsoft Azure in such a way as to minimize idle costs (at the expense of both performance and scalability, if necessary).
 
-## Screenshots
+## Screenshots (March 2026)
 
 * [Inbox (Image Posts)](https://pandacap-demo-gsasaqfrfqffa6b4.eastus-01.azurewebsites.net/UserPosts/0e21e890-cb4f-4353-aa19-bed8b59fd9e7)
 * [Inbox (Text Posts)](https://pandacap-demo-gsasaqfrfqffa6b4.eastus-01.azurewebsites.net/UserPosts/2b3ee683-505f-40a8-b738-d82629c405ea)
@@ -49,17 +51,6 @@ A single-user hobby project (built on .NET and Azure) that combines a public art
 * [View Remote Post](https://pandacap-demo-gsasaqfrfqffa6b4.eastus-01.azurewebsites.net/UserPosts/47f2c898-5d08-4ec3-a241-55b7f7c707be)
 * [View Bluesky Post](https://pandacap-demo-gsasaqfrfqffa6b4.eastus-01.azurewebsites.net/UserPosts/f4d45fb8-35b0-41de-8122-8bf5cbe96115)
 * [Notifications](https://pandacap-demo-gsasaqfrfqffa6b4.eastus-01.azurewebsites.net/UserPosts/8d9b18b2-2520-4bfe-84c3-3b6f009d5a4d)
-
-## Home Page
-
-The home page shows:
-
-* Your avatar and username
-* Your ActivityPub handle
-* A link to a page that list ActivityPub users, Bluesky users, and RSS/Atom feeds you follow
-* Links to view your ActivityPub profile, your bridged Bluesky account, and your other attached accounts
-* Up to 8 of your **image posts**
-* Up to 5 of your **text posts**
 
 ## Techincal Information
 
@@ -77,8 +68,12 @@ Background tasks are performed by Pandacap.Local, which is intended to run on a 
 These tasks include:
 
 * ActivityPub
+    * Checking for unprocessed inbound ActivityPub activities and asking the Pandacap web application to process them.
     * Checking for unsent outbound ActivityPub activities and asking the Pandacap web application to attempt sending them.
-    * Checking with Bridgy Fed for bridged Bluesky versions of your recent posts, so they can be linked from the original post, and so Pandacap can look for interactions with them.
+    * Checking with Bridgy Fed for bridged Bluesky versions of your recent posts, so they can be linked from the original post,
+      and so Pandacap can look for interactions with them.
+    * Attempting to verify changes to follower/following relationships, by checking whether you're still listed in another
+      ActivityPub user's `followers` or `following` collection.
     * Removing old, unsent outbound ActivityPub activities from the database.
 * Other
     * Looking for recent posts from non-ActivityPub users you follow and adding them to the database.
@@ -89,10 +84,11 @@ These tasks include:
 * Cleanup
     * Removing dismissed inbox posts from the database.
     * Removing old inbox posts (any after the first 200 which are older than a month) from the database.
+    * Removing old ActivityPub activities (inbound and outbound) from the database.
 
 The Azure Functions app Pandacap.Functions also performs some of these functions, on a less frequent basis, as a backup.
 
-### ActivityPub
+## ActivityPub
 
 Pandacap acts as an ActivityPub S2S server, hosting a single actor.
 
@@ -119,9 +115,54 @@ Activities (such as `Like`, `Dislike`, `Announce`) and replies to your posts are
 
 Adding an ActivityPub post to your Favorites will send a `Like` activity.
 
-### atproto
+### Activity Processing
 
-#### Following
+Pandacap signs all outgoing ActivityPub requests with draft-cavage signatures.
+A move to RFC 9431 is waiting on development of new outside tools such as [https://hackers.pub/@drfed](DrFed).
+
+All incoming ActivityPub activites are treated as untrusted and verified, to the extent possible and practical,
+by making requests to the remote server of the actor and object that the activity claims to reference.
+Actors, posts, and announcements are fetched from the remote server, and their IDs must share a hostname.
+
+Pandacap maintains quotas for the number of incoming ActivityPub activities it will queue for processing within a given calendar day:
+
+* `Announce`: 100
+* `Announce` + `Delete`: 150
+* `Announce` + `Delete` + `Like` + `Bite` + `Follow` + `Undo` + `Accept` + `Reject` + `Create` + `Update`: 300
+
+Other activity types are ignored and do not hit the queue.
+`Announce` activities from Lemmy communities that have been added to the "Communities" tab in Pandacap also get ignored here
+(following a Lemmy community from Pandacap over ActivityPub is not recommended, due to the high volume of activity they generate).
+
+An inbox request against a full quota will result in an HTTP status code of `503`.
+
+#### Details
+
+* `Follow`: Adds the actor to Pandacap's followers list (if not already present), marks them as "present", and sends an `Accept` activity.
+* `Undo > Follow`: Marks the actor in Pandacap's followers list (if any) as "pending" and "absent". Other `Undo` activities are skipped.
+* `Accept`: Marks the actor in Pandacap's following list (if any) as "present" and "pending".
+* `Reject`: Marks the actor in Pandacap's following list (if any) as "absent" and "pending".
+* `Like` or `Bite`: If the target object is in Pandacap, adds the activity to the Notifications section.
+* `Announce`:
+  * If the actor sharing the post is one who Pandacap follows, adds the post to the Shares section of the inbox.
+  * If the post being shared is in Pandacap, adds the activity to the Notifications section.
+* `Create`: If the actor who created the post is one who Pandacap follows, adds the post to the inbox.
+* `Update`:
+  * If the object being updated is the ID of the actor that the activity claims to be from, updates that actor's
+    information in the following and followers lists.
+* `Update` or `Delete`:
+  * If the post still exists on the remote server, and Pandacap has a copy of it stored as a DM or reply, update that copy.
+  * If the post no longer exists on the remote server, and Pandacap has a copy of it stored anywhere, delete that copy.
+
+For "pending" actors, an hourly scheduled job will check the other actor's `followers` and/or `following` lists.
+If Pandacap is still on the appropriate list, their status within Pandacap will move to "present"; if at least
+two other actors are on it, but Pandacap is not, their status will move to "absent", which hides them from
+Pandacap's own ActivityPub `followers` and `following` lists (but not from the admin UI; "absent" followers will
+also still recieve Create activities for new posts until the admin removes them manually).
+
+## atproto
+
+### Following
 
 Pandacap allows you to follow atproto accounts as feeds, without an atproto account.
 Individual DIDs or handles can be provided to Pandacap, which will store the DID and then treat the account as a feed.
@@ -138,14 +179,14 @@ All data is fetched (unauthenticated) from the individual user's PDS, using `com
 
 Pandacap's only use of Bluesky infrastructure is its CDN, for showing thumbnails of posts on the public Favorites page.
 
-#### Posting
+### Posting
 
 Pandacap allows you to enable and disable Bridgy Fed from the profile page while logged in.
 
 Periodically, if you've posted a new post (and have Bridgy Fed enabled), Pandacap will find the bridged version of your post and add a "View on Bluesky" link to the post's page.
 (This is also used to populate your atproto handle and links on the home page.)
 
-#### Notifications
+### Notifications
 
 When you view the Notifications page, Pandacap will use Constellation to populate it with:
 
@@ -156,16 +197,16 @@ When you view the Notifications page, Pandacap will use Constellation to populat
     * Reposts
     * Replies
 
-### DeviantArt / Fur Affinity / Weasyl
+## DeviantArt / Fur Affinity / Weasyl
 
 Pandacap interacts with these platforms through a combination of scraping and APIs, and requires valid account credentials.
 You can crosspost to any or all of these platforms and view their notifications in the Notifications section.
 
 Posts from users you follow on these platforms will appear in the Pandacap inbox, and posts you add to your favorites on these platforms will appear in Pandacap's Favorites automatically.
 
-Fur Affinity and Weasyl support require Pandacap.Local to be running with the appropriate credentials in the application configuration, and on a network that can access these sites.
+Fur Affinity and Weasyl support require Pandacap.Local to be running with the appropriate credentials in the application configuration, and on a network that can access these sites without a user prompt. (This also means that, for example, the Fur Affinity integration may not work if Fur Affinity has Cloudflare enabled.)
 
-### RSS / Atom
+## RSS / Atom
 
 Pandacap can follow RSS and Atom feeds. New posts are added to the appropriate section of the Pandacap inbox.
 
