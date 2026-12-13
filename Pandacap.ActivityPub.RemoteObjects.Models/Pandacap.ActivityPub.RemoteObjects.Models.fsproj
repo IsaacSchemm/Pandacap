@@ -11,7 +11,6 @@
     <Compile Include="RemoteAddressee.fs" />
     <Compile Include="RemotePost.fs" />
     <Compile Include="RemoteAnnouncement.fs" />
-    <Compile Include="RemoteOutboxActivity.fs" />
   </ItemGroup>
 
   <ItemGroup>

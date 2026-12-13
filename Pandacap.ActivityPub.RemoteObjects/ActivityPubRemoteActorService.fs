@@ -180,17 +180,3 @@ type internal ActivityPubRemoteActorService(
                 for obj in fetchListPage actor.Following do
                     node_id obj
         }
-
-        member _.FetchOutboxAsync(actor) = asyncSeq {
-            if not (isNull actor.Outbox) then
-                for obj in fetchListPage actor.Outbox do {
-                    ActivityType =
-                        node_type obj
-                        |> Seq.tryHead
-                        |> Option.defaultValue null
-                    Target =
-                        obj
-                        |> list "https://www.w3.org/ns/activitystreams#object"
-                        |> first node_id
-                }
-        }

@@ -220,7 +220,7 @@ namespace Pandacap.Controllers
                 cancellationToken);
 
         [HttpPost]
-        public async Task UpdateRelationshipStatus(, CancellationToken cancellationToken)
+        public async Task UpdateRelationshipStatus(string actorId, CancellationToken cancellationToken)
         {
             await foreach (var follower in pandacapDbContext.ActivityPubFollowers
                 .Where(f => f.ActorId == actorId)
