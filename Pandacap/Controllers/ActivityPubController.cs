@@ -32,8 +32,9 @@ namespace Pandacap.Controllers
     {
         public async Task<IActionResult> Followers(CancellationToken cancellationToken)
         {
-            int followers = await pandacapDbContext.ActivityPubFollowers
-                .CountAsync(cancellationToken);
+            var followers = await pandacapDbContext.ActivityPubFollowers
+                .Where(f => f.ApprovalStatus == RemoteActorRelationship.RelationshipApprovalStatus.Approved)
+                .ToListAsync(cancellationToken);
 
             return Content(
                 relationshipTranslator.BuildFollowersCollection(followers),
@@ -44,6 +45,7 @@ namespace Pandacap.Controllers
         public async Task<IActionResult> Following(CancellationToken cancellationToken)
         {
             var follows = await pandacapDbContext.ActivityPubFollows
+                .Where(f => f.ApprovalStatus == RemoteActorRelationship.RelationshipApprovalStatus.Approved)
                 .ToListAsync(cancellationToken);
 
             return Content(

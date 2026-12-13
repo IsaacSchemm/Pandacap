@@ -4,7 +4,7 @@ Public Interface IActivityPubRelationshipTranslator
     Function BuildFollowAccept(followId As String,
                                remoteActorId As String) As String
 
-    Function BuildFollowersCollection(followersCount As Integer) As String
+    Function BuildFollowersCollection(followers As IEnumerable(Of IActivityPubFollower)) As String
 
     Function BuildFollowingCollection(following As IEnumerable(Of IActivityPubFollow)) As String
 
