@@ -8,6 +8,7 @@ namespace Pandacap.OfflineNotifications
 {
     public class FurAffinityOfflineNotificationsSource(
         IFurAffinityClientFactory furAffinityClientFactory,
+        IFurAffinityOnlineStatsProvider furAffinityOnlineStatsProvider,
         IEnumerable<IFurAffinityCredentials> furAffinityCredentials,
         PandacapDbContext pandacapDbContext) : IOfflineNotificationsSource
     {
@@ -15,6 +16,9 @@ namespace Pandacap.OfflineNotifications
         {
             var credentials = furAffinityCredentials.FirstOrDefault();
             if (credentials == null)
+                return;
+
+            if (!await furAffinityOnlineStatsProvider.IsBotUsageOkAsync(cancellationToken))
                 return;
 
             var existingNotifications = await pandacapDbContext.FurAffinityNotifications.ToListAsync(cancellationToken);

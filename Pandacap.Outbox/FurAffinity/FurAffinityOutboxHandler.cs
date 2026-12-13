@@ -35,9 +35,6 @@ namespace Pandacap.Outbox.FurAffinity
             if (credentials == null)
                 return false;
 
-            if (!await furAffinityOnlineStatsProvider.IsBotUsageOkAsync(cancellationToken))
-                return false;
-
             var post = await pandacapDbContext.Posts
                 .Where(x => x.FurAffinityPostQueuedAt != null)
                 .OrderBy(x => x.FurAffinityPostQueuedAt)
@@ -47,6 +44,9 @@ namespace Pandacap.Outbox.FurAffinity
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (post == null)
+                return false;
+
+            if (!await furAffinityOnlineStatsProvider.IsBotUsageOkAsync(cancellationToken))
                 return false;
 
             var queued = post.FurAffinityQueuedPostInformation!;
