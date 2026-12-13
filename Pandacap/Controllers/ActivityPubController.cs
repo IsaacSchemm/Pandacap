@@ -9,8 +9,6 @@ using Pandacap.ActivityPub.HttpSignatures.Validation.Models;
 using Pandacap.ActivityPub.JsonLd.Interfaces;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
-using Pandacap.ActivityPub.RemoteObjects.Interfaces;
-using Pandacap.ActivityPub.Services;
 using Pandacap.ActivityPub.Services.Interfaces;
 using Pandacap.Database;
 using Pandacap.UI.Elements;
@@ -100,6 +98,20 @@ namespace Pandacap.Controllers
 
             // Find out which ActivityPub actor they say they are
             string actorId = expansionObj["https://www.w3.org/ns/activitystreams#actor"]![0]!["@id"]!.Value<string>()!;
+
+            // Ignore announcements from any Lemmy communities that Pandacap tracks via the Communities tab;
+            // Pandacap is not designed to mirror Lemmy communities posts and vote counts locally
+
+            if (activityType == "https://www.w3.org/ns/activitystreams#Announce")
+            {
+                var matchingCommunities = await pandacapDbContext
+                    .CommunityBookmarks
+                    .Where(b => b.ActorId == actorId)
+                    .CountAsync(cancellationToken);
+
+                if (matchingCommunities > 0)
+                    return NoContent();
+            }
 
             // Verify signature
             try
@@ -283,21 +295,21 @@ namespace Pandacap.Controllers
             ];
 
             private static readonly FSharpSet<string> Medium = [
-                "https://www.w3.org/ns/activitystreams#Delete"
+                "https://www.w3.org/ns/activitystreams#Delete",
+                "https://www.w3.org/ns/activitystreams#Like",
+                "https://ns.mia.jetzt/as#Bite"
             ];
 
             private static readonly FSharpSet<string> Low = [
-                "https://www.w3.org/ns/activitystreams#Like",
-                "https://www.w3.org/ns/activitystreams#Announce",
-                "https://ns.mia.jetzt/as#Bite"
+                "https://www.w3.org/ns/activitystreams#Announce"
             ];
 
             public static readonly FSharpSet<string> All = [.. High, .. Medium, .. Low];
 
             public static int GetNewActivityRejectionCount(string newActivityType) =>
-                High.Contains(newActivityType) ? 500
-                : Low.Contains(newActivityType) ? 100
-                : 300;
+                High.Contains(newActivityType) ? 300
+                : Medium.Contains(newActivityType) ? 150
+                : 100;
         }
 
         private async Task<bool> ShouldAcceptActivityAsync(
