@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.FSharp.Collections;
 using Newtonsoft.Json.Linq;
 using Pandacap.ActivityPub.FollowerSynchronization.Interfaces;
-using Pandacap.ActivityPub.HttpSignatures.Discovery.Interfaces;
-using Pandacap.ActivityPub.HttpSignatures.Validation.Interfaces;
-using Pandacap.ActivityPub.HttpSignatures.Validation.Models;
 using Pandacap.ActivityPub.JsonLd.Interfaces;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
@@ -20,12 +17,10 @@ namespace Pandacap.Controllers
     public class ActivityPubController(
         IActivityPubInboxRequestHandler activityPubInboxRequestHandler,
         IActivityPubInteractionTranslator activityPubInteractionTranslator,
-        IActivityPubKeyFinder activityPubKeyFinder,
         IActivityPubOutboxProcessor activityPubOutboxProcessor,
         IActivityPubPostTranslator postTranslator,
         IActivityPubRelationshipListService activityPubRelationshipListService,
         IActivityPubRelationshipTranslator relationshipTranslator,
-        IActivityPubSignatureValidator activityPubSignatureValidator,
         IJsonLdExpansionService expansionService,
         PandacapDbContext pandacapDbContext) : Controller
     {
@@ -111,23 +106,6 @@ namespace Pandacap.Controllers
 
                 if (matchingCommunities > 0)
                     return NoContent();
-            }
-
-            // Verify signature
-            try
-            {
-                var validKey = await activityPubKeyFinder
-                    .AcquireKeysAsync(Request, cancellationToken)
-                    .Where(key => key.Owner == actorId)
-                    .Where(key => activityPubSignatureValidator.VerifyRequestSignature(Request, key) == VerificationResult.SuccessfullyVerified)
-                    .FirstOrDefaultAsync(cancellationToken);
-
-                if (validKey == null)
-                    return Unauthorized("Could not verify signature.");
-            }
-            catch (Exception)
-            {
-                return Unauthorized("Could not attempt to verify signature.");
             }
 
             pandacapDbContext.ActivityPubInboundActivities.Add(new()

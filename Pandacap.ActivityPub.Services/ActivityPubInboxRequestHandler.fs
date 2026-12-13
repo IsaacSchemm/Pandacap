@@ -19,7 +19,7 @@ type internal ActorListSearchResult =
 | ListIsEmpty
 | CannotFetchEntireList
 
-type internal UntrustedActivityPubInboxRequestHandler(
+type internal ActivityPubInboxRequestHandler(
     activityPubRemoteActorService: IActivityPubRemoteActorService,
     activityPubRemoteAnnouncementService: IActivityPubRemoteAnnouncementService,
     activityPubRemotePostService: IActivityPubRemotePostService,

@@ -9,8 +9,6 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Pandacap;
 using Pandacap.ActivityPub.Favorites;
 using Pandacap.ActivityPub.FollowerSynchronization;
-using Pandacap.ActivityPub.HttpSignatures.Discovery;
-using Pandacap.ActivityPub.HttpSignatures.Validation;
 using Pandacap.ActivityPub.Inbox;
 using Pandacap.ActivityPub.JsonLd;
 using Pandacap.ActivityPub.Outbox;
@@ -164,11 +162,9 @@ builder.Services
     .AddActivityPubFollowerSynchronizationServices()
     .AddActivityPubInboundServices()
     .AddActivityPubInboxHandler()
-    .AddActivityPubKeyFinder()
     .AddActivityPubOutboundServices()
     .AddActivityPubOutboxServices()
     .AddActivityPubRemoteObjectServices()
-    .AddActivityPubSignatureValidator()
     .AddATProtoFeeds()
     .AddATProtoHandleResolution()
     .AddATProtoServices()
