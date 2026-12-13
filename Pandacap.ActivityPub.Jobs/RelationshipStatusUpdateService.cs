@@ -3,6 +3,7 @@ using Microsoft.FSharp.Collections;
 using Pandacap.ActivityPub.Jobs.Interfaces;
 using Pandacap.Configuration;
 using Pandacap.Database;
+using Pandacap.UI.Elements;
 
 namespace Pandacap.ActivityPub.Jobs
 {
@@ -18,13 +19,25 @@ namespace Pandacap.ActivityPub.Jobs
 
             var query1 = await pandacapDbContext.ActivityPubFollowers
                 .AsNoTracking()
-                .Where(r => r.ApprovalCertainty == RemoteActorRelationship.RelationshipApprovalCertainty.Probable)
+                .Select(r => new
+                {
+                    r.ActorId,
+                    r.RemoteRelationshipStatus
+                })
+                .AsAsyncEnumerable()
+                .Where(r => r.RemoteRelationshipStatus.IsPending())
                 .Select(r => r.ActorId)
                 .ToListAsync(cancellationToken);
 
             var query2 = await pandacapDbContext.ActivityPubFollows
                 .AsNoTracking()
-                .Where(r => r.ApprovalCertainty == RemoteActorRelationship.RelationshipApprovalCertainty.Probable)
+                .Select(r => new
+                {
+                    r.ActorId,
+                    r.RemoteRelationshipStatus
+                })
+                .AsAsyncEnumerable()
+                .Where(r => r.RemoteRelationshipStatus.IsPending())
                 .Select(r => r.ActorId)
                 .ToListAsync(cancellationToken);
 

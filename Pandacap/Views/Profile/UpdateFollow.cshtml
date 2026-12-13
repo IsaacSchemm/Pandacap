@@ -1,4 +1,5 @@
 ﻿@using Pandacap.Database
+@using Pandacap.UI.Elements
 @model ActivityPubFollow
 
 <div>
@@ -51,13 +52,17 @@
     <button type="submit" class="btn btn-outline-primary">Save changes</button>
 </form>
 
-@if (Model.ApprovalCertainty == RemoteActorRelationship.RelationshipApprovalCertainty.Probable)
-{
-    <hr />
+<hr />
 
+<div>
+    Remote relationship status: @Model.RemoteRelationshipStatus
+</div>
+
+@if (Model.RemoteRelationshipStatus.IsPending())
+{
     <form asp-controller="ActivityPub" asp-action="UpdateRelationshipStatus">
         <input type="hidden" name="actorId" value="@Model.ActorId" />
-        <button type="submit" class="btn btn-small btn-primary">Refresh actor relationships from remote server</button>
+        <button type="submit" class="btn btn-sm btn-primary">Refresh actor relationships from remote server</button>
     </form>
 }
 

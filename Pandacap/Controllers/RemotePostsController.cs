@@ -8,6 +8,7 @@ using Pandacap.ActivityPub.Replies.Interfaces;
 using Pandacap.ActivityPub.Services.Interfaces;
 using Pandacap.Database;
 using Pandacap.Models;
+using Pandacap.UI.Elements;
 using System.Net;
 using System.Security.Authentication;
 
@@ -77,8 +78,7 @@ namespace Pandacap.Controllers
                 ActorId = actor.Id,
                 AddedAt = DateTimeOffset.UtcNow,
                 FollowGuid = followGuid,
-                ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Approved,
-                ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Assumed,
+                RemoteRelationshipStatus = RemoteRelationshipStatus.AssumedAbsent,
                 Inbox = actor.Inbox,
                 SharedInbox = actor.SharedInbox,
                 PreferredUsername = actor.PreferredUsername,

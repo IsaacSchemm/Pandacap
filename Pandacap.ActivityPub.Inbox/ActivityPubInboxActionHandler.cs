@@ -101,11 +101,9 @@ namespace Pandacap.ActivityPub.Inbox
             {
                 if (followId.Contains($"{follow.FollowGuid}"))
                 {
-                    follow.ApprovalStatus = accepted
-                        ? RemoteActorRelationship.RelationshipApprovalStatus.Approved
-                        : RemoteActorRelationship.RelationshipApprovalStatus.Unapproved;
-
-                    follow.ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Probable;
+                    follow.RemoteRelationshipStatus = accepted
+                        ? RemoteRelationshipStatus.PendingPresent
+                        : RemoteRelationshipStatus.PendingAbsent;
                 }
             }
 
@@ -126,8 +124,7 @@ namespace Pandacap.ActivityPub.Inbox
                 {
                     ActorId = actor.Id,
                     AddedAt = DateTimeOffset.UtcNow,
-                    ApprovalStatus = RemoteActorRelationship.RelationshipApprovalStatus.Approved,
-                    ApprovalCertainty = RemoteActorRelationship.RelationshipApprovalCertainty.Probable,
+                    RemoteRelationshipStatus = RemoteRelationshipStatus.PendingPresent,
                     Inbox = actor.Inbox,
                     SharedInbox = actor.SharedInbox,
                     PreferredUsername = actor.PreferredUsername,
