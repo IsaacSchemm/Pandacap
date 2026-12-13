@@ -8,8 +8,7 @@ using Microsoft.Extensions.Azure;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Pandacap;
 using Pandacap.ActivityPub.Favorites;
-using Pandacap.ActivityPub.HttpSignatures.Discovery;
-using Pandacap.ActivityPub.HttpSignatures.Validation;
+using Pandacap.ActivityPub.FollowerSynchronization;
 using Pandacap.ActivityPub.Inbox;
 using Pandacap.ActivityPub.JsonLd;
 using Pandacap.ActivityPub.Outbox;
@@ -160,13 +159,12 @@ DeploymentInformation.Username = builder.Configuration["ActivityPubUsername"]
 
 builder.Services
     .AddActivityPubFavoritesHandler()
+    .AddActivityPubFollowerSynchronizationServices()
     .AddActivityPubInboundServices()
     .AddActivityPubInboxHandler()
-    .AddActivityPubKeyFinder()
     .AddActivityPubOutboundServices()
     .AddActivityPubOutboxServices()
     .AddActivityPubRemoteObjectServices()
-    .AddActivityPubSignatureValidator()
     .AddATProtoFeeds()
     .AddATProtoHandleResolution()
     .AddATProtoServices()

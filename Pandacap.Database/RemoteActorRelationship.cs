@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Pandacap.UI.Elements;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Pandacap.Database
 {
@@ -42,5 +44,25 @@ namespace Pandacap.Database
         /// The URL of the actor's profile page, if any.
         /// </summary>
         public string? Url { get; set; }
+
+        /// <summary>
+        /// The status of the relationship between this actor and the Pandacap actor.
+        /// </summary>
+        public RemoteRelationshipStatus RemoteRelationshipStatus { get; set; }
+
+        /// <summary>
+        /// A parenthetical note about the relationship's approval status. Can be null.
+        /// </summary>
+        [NotMapped]
+        public string? ApprovalStatusNote
+        {
+            get
+            {
+                if (RemoteRelationshipStatus.IsPending()) return "(pending)";
+                if (RemoteRelationshipStatus.IsAbsent()) return "(absent)";
+
+                return null;
+            }
+        }
     }
 }

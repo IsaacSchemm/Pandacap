@@ -14,6 +14,4 @@ Public Interface IActivityPubRemoteActorService
     Function FetchFollowersAsync(actor As RemoteActor) As IAsyncEnumerable(Of String)
 
     Function FetchFollowingAsync(actor As RemoteActor) As IAsyncEnumerable(Of String)
-
-    Function FetchOutboxAsync(actor As RemoteActor) As IAsyncEnumerable(Of RemoteOutboxItem)
 End Interface

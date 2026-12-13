@@ -41,6 +41,11 @@ namespace Pandacap.UI.Elements
         /// Whether the content from this user that shows up in Pandacap's inbox is filtered in some way (for example, by hiding reposts).
         /// </summary>
         bool Filtered { get; }
+
+        /// <summary>
+        /// The status of the relationship between this actor and the Pandacap actor, if applicable.
+        /// </summary>
+        RemoteRelationshipStatus RemoteRelationshipStatus { get; }
     }
 
     public static class FollowExtensions

@@ -1,14 +1,15 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FSharp.Collections;
 using Newtonsoft.Json.Linq;
-using Pandacap.ActivityPub.HttpSignatures.Discovery.Interfaces;
-using Pandacap.ActivityPub.HttpSignatures.Validation.Interfaces;
-using Pandacap.ActivityPub.HttpSignatures.Validation.Models;
+using Pandacap.ActivityPub.FollowerSynchronization.Interfaces;
 using Pandacap.ActivityPub.JsonLd.Interfaces;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
 using Pandacap.ActivityPub.Services.Interfaces;
 using Pandacap.Database;
+using Pandacap.UI.Elements;
+using System.Net;
 using System.Text;
 
 namespace Pandacap.Controllers
@@ -16,18 +17,20 @@ namespace Pandacap.Controllers
     public class ActivityPubController(
         IActivityPubInboxRequestHandler activityPubInboxRequestHandler,
         IActivityPubInteractionTranslator activityPubInteractionTranslator,
-        IActivityPubKeyFinder activityPubKeyFinder,
         IActivityPubOutboxProcessor activityPubOutboxProcessor,
         IActivityPubPostTranslator postTranslator,
+        IActivityPubRelationshipListService activityPubRelationshipListService,
         IActivityPubRelationshipTranslator relationshipTranslator,
-        IActivityPubSignatureValidator activityPubSignatureValidator,
         IJsonLdExpansionService expansionService,
         PandacapDbContext pandacapDbContext) : Controller
     {
         public async Task<IActionResult> Followers(CancellationToken cancellationToken)
         {
-            int followers = await pandacapDbContext.ActivityPubFollowers
-                .CountAsync(cancellationToken);
+            var followers = await pandacapDbContext.ActivityPubFollowers
+                .AsNoTracking()
+                .AsAsyncEnumerable()
+                .Where(f => f.RemoteRelationshipStatus.IsPresent())
+                .ToListAsync(cancellationToken);
 
             return Content(
                 relationshipTranslator.BuildFollowersCollection(followers),
@@ -38,6 +41,9 @@ namespace Pandacap.Controllers
         public async Task<IActionResult> Following(CancellationToken cancellationToken)
         {
             var follows = await pandacapDbContext.ActivityPubFollows
+                .AsNoTracking()
+                .AsAsyncEnumerable()
+                .Where(f => f.RemoteRelationshipStatus.IsPresent())
                 .ToListAsync(cancellationToken);
 
             return Content(
@@ -62,40 +68,56 @@ namespace Pandacap.Controllers
         [HttpPost]
         public async Task<IActionResult> Inbox(CancellationToken cancellationToken)
         {
+            var receivedAt = DateTimeOffset.UtcNow;
+
             using var sr = new StreamReader(Request.Body);
             string json = await sr.ReadToEndAsync(cancellationToken);
 
             // Expand JSON-LD
-            // This is important to do, because objects can be replaced with IDs, pretty much anything can be an array, etc.
             JObject document = JObject.Parse(json);
             var expansionObj = expansionService.ExpandFirst(document);
             if (expansionObj == null)
                 return BadRequest("Could not turn incoming JSON into fully expanded JSON-LD. (Is the context correct?)");
 
+            // Extract the type of the activity
+            string activityType = expansionObj["@type"]![0]!.Value<string>()!;
+
+            // Pandacap limits the number of incoming ActivityPub activities per day.
+            // Activities are counted together, but different activity types' limits kick in at different times.
+
+            if (ShouldIgnoreActivity(activityType))
+                return Accepted();
+
+            if (!await ShouldAcceptActivityAsync(activityType, cancellationToken))
+                return StatusCode((int)HttpStatusCode.ServiceUnavailable);
+
             // Find out which ActivityPub actor they say they are
             string actorId = expansionObj["https://www.w3.org/ns/activitystreams#actor"]![0]!["@id"]!.Value<string>()!;
 
-            // Verify signature
-            try
-            {
-                var validKey = await activityPubKeyFinder
-                    .AcquireKeysAsync(Request, cancellationToken)
-                    .Where(key => key.Owner == actorId)
-                    .Where(key => activityPubSignatureValidator.VerifyRequestSignature(Request, key) == VerificationResult.SuccessfullyVerified)
-                    .FirstOrDefaultAsync(cancellationToken);
+            // Ignore announcements from any Lemmy communities that Pandacap tracks via the Communities tab;
+            // Pandacap is not designed to mirror Lemmy communities posts and vote counts locally
 
-                if (validKey == null)
-                    return Unauthorized("Could not verify signature.");
-            }
-            catch (Exception)
+            if (activityType == "https://www.w3.org/ns/activitystreams#Announce")
             {
-                return Unauthorized("Could not attempt to verify signature.");
+                var matchingCommunities = await pandacapDbContext
+                    .CommunityBookmarks
+                    .Where(b => b.ActorId == actorId)
+                    .CountAsync(cancellationToken);
+
+                if (matchingCommunities > 0)
+                    return NoContent();
             }
 
-            await activityPubInboxRequestHandler.ProcessVerifiedInboxMessageAsync(
-                expansionObj,
-                ActivityPubHostInformation.ActorId,
-                cancellationToken);
+            pandacapDbContext.ActivityPubInboundActivities.Add(new()
+            {
+                Id = Guid.NewGuid(),
+                ActivityType = activityType,
+                JsonBody = json,
+                ReceivedAt = receivedAt,
+                HttpSignatureVerified = true
+            });
+
+            await pandacapDbContext.SaveChangesAsync(cancellationToken);
 
             return Accepted();
         }
@@ -148,9 +170,142 @@ namespace Pandacap.Controllers
         }
 
         [HttpPost]
+        public async Task ProcessActivity(Guid id, CancellationToken cancellationToken)
+        {
+            var activity = await pandacapDbContext.ActivityPubInboundActivities
+                .Where(a => a.Id == id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (activity == null || activity.ProcessedAt != null || activity.Error)
+                return;
+
+            try
+            {
+                // Expand JSON-LD
+                JObject document = JObject.Parse(activity.JsonBody);
+                var expansionObj = expansionService.ExpandFirst(document);
+                if (expansionObj == null)
+                    return;
+
+                await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
+                    expansionObj,
+                    ActivityPubHostInformation.ActorId,
+                    cancellationToken);
+
+                activity.ProcessedAt = DateTimeOffset.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                activity.Error = true;
+                activity.ErrorMessage = ex.Message;
+            }
+
+            await pandacapDbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        [HttpPost]
         public async Task SendActivity(Guid id, CancellationToken cancellationToken) =>
             await activityPubOutboxProcessor.AttemptToSendPendingActivityAsync(
                 id,
                 cancellationToken);
+
+        [HttpPost]
+        public async Task UpdateRelationshipStatus(string actorId, CancellationToken cancellationToken)
+        {
+            await foreach (var follower in pandacapDbContext.ActivityPubFollowers
+                .Where(f => f.ActorId == actorId)
+                .AsAsyncEnumerable())
+            {
+                if (follower.RemoteRelationshipStatus.IsPending())
+                {
+                    var result = await activityPubRelationshipListService.SearchRemoteFollowingAsync(
+                        follower.ActorId,
+                        ActivityPubHostInformation.ActorId,
+                        cancellationToken);
+
+                    follower.RemoteRelationshipStatus = result switch
+                    {
+                        RelationshipListCheckResult.Found => RemoteRelationshipStatus.ConfirmedPresent,
+                        RelationshipListCheckResult.NotFound => RemoteRelationshipStatus.ConfirmedAbsent,
+                        _ => follower.RemoteRelationshipStatus.IsPresent()
+                            ? RemoteRelationshipStatus.AssumedPresent
+                            : RemoteRelationshipStatus.AssumedAbsent,
+                    };
+
+                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                }
+            }
+
+            await foreach (var follow in pandacapDbContext.ActivityPubFollows
+                .Where(f => f.ActorId == actorId)
+                .AsAsyncEnumerable())
+            {
+                if (follow.RemoteRelationshipStatus.IsPending())
+                {
+                    var result = await activityPubRelationshipListService.SearchRemoteFollowersAsync(
+                        follow.ActorId,
+                        ActivityPubHostInformation.ActorId,
+                        cancellationToken);
+
+                    follow.RemoteRelationshipStatus = result switch
+                    {
+                        RelationshipListCheckResult.Found => RemoteRelationshipStatus.ConfirmedPresent,
+                        RelationshipListCheckResult.NotFound => RemoteRelationshipStatus.ConfirmedAbsent,
+                        _ => follow.RemoteRelationshipStatus.IsPresent()
+                            ? RemoteRelationshipStatus.AssumedPresent
+                            : RemoteRelationshipStatus.AssumedAbsent,
+                    };
+
+                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                }
+            }
+        }
+
+        public static class ActivityTypeCategories
+        {
+            private static readonly FSharpSet<string> High = [
+                "https://www.w3.org/ns/activitystreams#Follow",
+                "https://www.w3.org/ns/activitystreams#Undo",
+                "https://www.w3.org/ns/activitystreams#Accept",
+                "https://www.w3.org/ns/activitystreams#Reject",
+                "https://www.w3.org/ns/activitystreams#Like",
+                "https://ns.mia.jetzt/as#Bite",
+                "https://www.w3.org/ns/activitystreams#Create",
+                "https://www.w3.org/ns/activitystreams#Update"
+            ];
+
+            private static readonly FSharpSet<string> Medium = [
+                "https://www.w3.org/ns/activitystreams#Delete"
+            ];
+
+            private static readonly FSharpSet<string> Low = [
+                "https://www.w3.org/ns/activitystreams#Announce"
+            ];
+
+            public static readonly FSharpSet<string> All = [.. High, .. Medium, .. Low];
+
+            public static int GetNewActivityRejectionCount(string newActivityType) =>
+                High.Contains(newActivityType) ? 300
+                : Medium.Contains(newActivityType) ? 150
+                : 100;
+        }
+
+        private async Task<bool> ShouldAcceptActivityAsync(
+            string activityType,
+            CancellationToken cancellationToken)
+        {
+            var today = DateTime.UtcNow.Date;
+
+            var activityCount = await pandacapDbContext.ActivityPubInboundActivities
+                .Where(a => a.ReceivedAt >= today)
+                .CountAsync(cancellationToken);
+
+            var threshold = ActivityTypeCategories.GetNewActivityRejectionCount(activityType);
+
+            return activityCount < threshold;
+        }
+
+        private static bool ShouldIgnoreActivity(string activityType) =>
+            !ActivityTypeCategories.All.Contains(activityType);
     }
 }

@@ -11,4 +11,5 @@ module DependencyInjectionExtensions =
         serviceCollection
             .AddScoped<IActivityPubRemoteActorService, ActivityPubRemoteActorService>()
             .AddScoped<IActivityPubRemotePostService, ActivityPubRemotePostService>()
+            .AddScoped<IActivityPubRemoteAnnouncementService, ActivityPubRemoteAnnouncementService>()
             .AddScoped<IWebFingerService, WebFingerService>()

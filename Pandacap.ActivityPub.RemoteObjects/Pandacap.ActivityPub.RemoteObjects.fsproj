@@ -10,6 +10,7 @@
     <Compile Include="Shared.fs" />
     <Compile Include="ActivityPubRemoteActorService.fs" />
     <Compile Include="ActivityPubRemotePostService.fs" />
+    <Compile Include="ActivityPubRemoteAnnouncementService.fs" />
     <Compile Include="WebFingerService.fs" />
     <Compile Include="DependencyInjectionExtensions.fs" />
   </ItemGroup>

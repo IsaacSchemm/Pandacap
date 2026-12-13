@@ -111,19 +111,18 @@ type internal ActivityPubRemoteActorService(
                 |> list "https://www.w3.org/ns/activitystreams#first"
                 |> first node_id
 
-            if not (isNull firstPage) then
+            // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
+            // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
+
+            let items =
+                object
+                |> list "https://www.w3.org/ns/activitystreams#items"
+                |> combine "@list"
+                |> Seq.toList
+
+            if items = [] && not (isNull firstPage) && firstPage <> url then
                 yield! fetchListPage firstPage
             else
-                // Both `items` and `orderedItems` expand to `https://www.w3.org/ns/activitystreams#items`, see:
-                // https://github.com/w3c/activitystreams/blob/81e01ff00a758d118904f7d1d4eac84a37556ce2/ns/activitystreams.jsonld#L136
-
-                let items =
-                    object
-                    |> list "https://www.w3.org/ns/activitystreams#items"
-                    |> combine "@list"
-                    //|> Seq.map node_id
-                    |> Seq.toList
-
                 yield! items
 
                 let next =
@@ -180,19 +179,4 @@ type internal ActivityPubRemoteActorService(
             if not (isNull actor.Following) then
                 for obj in fetchListPage actor.Following do
                     node_id obj
-        }
-
-        member _.FetchOutboxAsync(actor) = asyncSeq {
-            if not (isNull actor.Outbox) then
-                for obj in fetchListPage actor.Outbox do
-                    let targets =
-                        obj
-                        |> list "https://www.w3.org/ns/activitystreams#object"
-                        |> Seq.map node_id
-
-                    for target in targets do
-                        match node_type obj with
-                        | ["https://www.w3.org/ns/activitystreams#Create"] -> Create target
-                        | ["https://www.w3.org/ns/activitystreams#Announce"] -> Announce target
-                        | _ -> ()
         }

@@ -6,7 +6,7 @@ namespace Pandacap.ActivityPub.Outbox
 {
     internal class DeliveryInboxCollector(PandacapDbContext pandacapDbContext) : IDeliveryInboxCollector
     {
-        public async Task<FSharpList<string>> GetDeliveryInboxesAsync(
+        public async Task<FSharpSet<string>> GetDeliveryInboxesAsync(
             bool isCreate = false,
             CancellationToken cancellationToken = default)
         {

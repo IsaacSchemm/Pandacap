@@ -97,5 +97,7 @@ namespace Pandacap.Database
             || (NSIDs.Contains("app.bsky.feed.post") != NSIDs.Contains("app.bsky.feed.repost"));
 
         bool IFollow.Public => Public == true;
+
+        RemoteRelationshipStatus IFollow.RemoteRelationshipStatus => RemoteRelationshipStatus.NotApplicable;
     }
 }

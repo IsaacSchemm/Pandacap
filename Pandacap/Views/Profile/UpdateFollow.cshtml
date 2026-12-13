@@ -1,5 +1,4 @@
 ﻿@using Pandacap.Database
-@using Pandacap.Models
 @model ActivityPubFollow
 
 <div>
@@ -9,12 +8,12 @@
             @(Model.PreferredUsername ?? Model.ActorId)
         </strong>
         <br />
-        <a href="@Model.ActorId">@Model.ActorId</a>
-        @if (!Model.Accepted)
-        {
-            @:(pending)
-        }
+        <a href="@Model.ActorId">@Model.ActorId</a> <partial name="_RelationshipStatus" for="@Model" />
     </span>
+</div>
+
+<div class="mt-3">
+    Remote relationship status: <tt>@Model.RemoteRelationshipStatus</tt>
 </div>
 
 <form asp-action="UpdateFollow" class="mt-3">

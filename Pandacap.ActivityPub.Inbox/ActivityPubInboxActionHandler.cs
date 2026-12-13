@@ -14,6 +14,7 @@ namespace Pandacap.ActivityPub.Inbox
     internal class ActivityPubInboxActionHandler(
         IActivityPubRelationshipTranslator activityPubRelationshipTranslator,
         IActivityPubRemotePostService activityPubRemotePostService,
+        IActivityPubRequestHandler activityPubRequestHandler,
         IReplyCollationService replyCollationService,
         PandacapDbContext pandacapDbContext) : IActivityPubInboxActionHandler
     {
@@ -43,6 +44,12 @@ namespace Pandacap.ActivityPub.Inbox
                     };
                 }
             }
+        }
+
+        public async Task<bool> IsActorKnownAsync(string actorId, CancellationToken cancellationToken)
+        {
+            return await pandacapDbContext.ActivityPubFollowers.CountAsync(f => f.ActorId == actorId, cancellationToken) > 0
+                || await pandacapDbContext.ActivityPubFollows.CountAsync(f => f.ActorId == actorId, cancellationToken) > 0;
         }
 
         public async Task UpdateRemoteActorAsync(RemoteActor actor, CancellationToken cancellationToken)
@@ -91,8 +98,14 @@ namespace Pandacap.ActivityPub.Inbox
                 .ToListAsync(cancellationToken);
 
             foreach (var follow in follows)
+            {
                 if (followId.Contains($"{follow.FollowGuid}"))
-                    follow.Accepted = accepted;
+                {
+                    follow.RemoteRelationshipStatus = accepted
+                        ? RemoteRelationshipStatus.PendingPresent
+                        : RemoteRelationshipStatus.PendingAbsent;
+                }
+            }
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
@@ -107,7 +120,7 @@ namespace Pandacap.ActivityPub.Inbox
 
             if (existing == null)
             {
-                pandacapDbContext.ActivityPubFollowers.Add(new ActivityPubFollower
+                existing = new ActivityPubFollower
                 {
                     ActorId = actor.Id,
                     AddedAt = DateTimeOffset.UtcNow,
@@ -116,24 +129,30 @@ namespace Pandacap.ActivityPub.Inbox
                     PreferredUsername = actor.PreferredUsername,
                     Url = actor.Url,
                     IconUrl = actor.IconUrl
-                });
+                };
+
+                pandacapDbContext.ActivityPubFollowers.Add(existing);
             }
 
-            // Queue an Accept notification to be sent to this actor.
+            // We don't know how long it will take this actor to process our
+            // Accept activity, and we won't show up in their following list
+            // until then, so just assume that they are following us, unless
+            // we recieve an Undo later.
+
+            existing.RemoteRelationshipStatus = RemoteRelationshipStatus.AssumedPresent;
+
+            // Send an Accept notification to this actor.
             // (Pandacap automatically approves all ActivityPub followers.)
 
             // This Accept activity must contain the entire Follow activity, not just its ID
             // (needed for Pixelfed compatibility, late 2026).
 
-            pandacapDbContext.ActivityPubOutboundActivities.Add(new ActivityPubOutboundActivity
-            {
-                Id = Guid.NewGuid(),
-                Inbox = actor.Inbox,
-                JsonBody = activityPubRelationshipTranslator.BuildFollowAccept(
+            await activityPubRequestHandler.PostAsync(
+                new Uri(actor.Inbox),
+                activityPubRelationshipTranslator.BuildFollowAccept(
                     followActivityId,
                     actor.Id),
-                StoredAt = DateTimeOffset.UtcNow
-            });
+                cancellationToken);
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }
@@ -147,7 +166,7 @@ namespace Pandacap.ActivityPub.Inbox
                 .AsAsyncEnumerable()
                 .WithCancellation(cancellationToken))
             {
-                pandacapDbContext.Remove(follower);
+                follower.RemoteRelationshipStatus = RemoteRelationshipStatus.PendingAbsent;
             }
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);

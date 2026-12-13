@@ -1,8 +1,6 @@
 ﻿using Microsoft.Azure.Functions.Worker;
-using Microsoft.EntityFrameworkCore;
+using Pandacap.ActivityPub.Jobs.Interfaces;
 using Pandacap.Bridging.Interfaces;
-using Pandacap.Configuration;
-using Pandacap.Database;
 using Pandacap.Ingestion.Interfaces;
 
 namespace Pandacap.Functions
@@ -11,11 +9,12 @@ namespace Pandacap.Functions
         IATProtoFeedRefresher atProtoFeedRefresher,
         IBridgedPostLinker bridgedPostLinker,
         IFeedRefresher feedRefresher,
-        IHttpClientFactory httpClientFactory,
-        PandacapDbContext pandacapDbContext)
+        IInboundActivityJobService inboundActivityJobService,
+        IOutboundActivityJobService outboundActivityJobService,
+        IRelationshipStatusUpdateService relationshipStatusUpdateService)
     {
         [Function("RedundancyJobDaily")]
-        public async Task Run([TimerTrigger("0 0 0 * * *")] TimerInfo _)
+        public async Task Run([TimerTrigger("40 45 12 * * *")] TimerInfo _)
         {
             try
             {
@@ -29,38 +28,20 @@ namespace Pandacap.Functions
             }
             catch (Exception) { }
 
-            using var client = httpClientFactory.CreateClient();
+            await outboundActivityJobService.SendAllAsync(
+                olderThan: DateTimeOffset.UtcNow.AddHours(-1),
+                CancellationToken.None);
 
-            var query = pandacapDbContext.ActivityPubOutboundActivities
-                .AsNoTracking()
-                .OrderBy(r => r.StoredAt)
-                .Select(r => new
-                {
-                    r.Id,
-                    r.StoredAt
-                })
-                .AsAsyncEnumerable();
+            await inboundActivityJobService.ProcessAllAsync(
+                olderThan: DateTimeOffset.UtcNow.AddHours(-1),
+                CancellationToken.None);
 
-            await foreach (var activity in query)
-            {
-                try
-                {
-                    var age = DateTimeOffset.UtcNow - activity.StoredAt;
-                    if (age < TimeSpan.FromHours(1))
-                        continue;
+            await inboundActivityJobService.ProcessAllAsync(
+                olderThan: DateTimeOffset.UtcNow.AddHours(-1),
+                CancellationToken.None);
 
-                    using var resp = await client.PostAsync(
-                        $"https://{DeploymentInformation.ActivityPubHostname}/ActivityPub/SendActivity",
-                        new FormUrlEncodedContent(
-                            new Dictionary<string, string>
-                            {
-                                ["id"] = $"{activity.Id}"
-                            }));
-
-                    resp.EnsureSuccessStatusCode();
-                }
-                catch (Exception) { }
-            }
+            await relationshipStatusUpdateService.UpdateAllAsync(
+                CancellationToken.None);
 
             await bridgedPostLinker.LinkAllBridgedPostsAsync();
         }

@@ -64,5 +64,7 @@ namespace Pandacap.Database
         bool IFollow.Filtered => false;
 
         bool IFollow.Public => Public == true;
+
+        RemoteRelationshipStatus IFollow.RemoteRelationshipStatus => RemoteRelationshipStatus.NotApplicable;
     }
 }

@@ -6,6 +6,12 @@ Imports Pandacap.ActivityPub.RemoteObjects.Models
 ''' </summary>
 Public Interface IActivityPubInboxActionHandler
     ''' <summary>
+    ''' Checks whether an actor is known to Pandacap, either as a follower of the Pandacap user or vice versa.
+    ''' </summary>
+    Function IsActorKnownAsync(actorId As String,
+                               cancellationToken As CancellationToken) As Task(Of Boolean)
+
+    ''' <summary>
     ''' Updates Pandacap's local follow / follower records for this actor (if any) to reflect their current profile.
     ''' </summary>
     Function UpdateRemoteActorAsync(actor As RemoteActor,

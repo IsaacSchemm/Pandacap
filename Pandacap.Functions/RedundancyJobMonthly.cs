@@ -10,6 +10,7 @@ namespace Pandacap.Functions
         {
             await cleanupService.RemoveDismissedPostsAsync();
             await cleanupService.DismissOldPostsAsync();
+            await cleanupService.RemoveOldInboundActivitiesAsync();
             await cleanupService.RemoveOldOutboundActivitiesAsync();
         }
     }

@@ -21,11 +21,11 @@ type internal ActivityPubRelationshipTranslator() =
             |}
         ])
 
-        member _.BuildFollowersCollection(followersCount) = ActivityPubSerializer.SerializeWithContext (dict [
+        member _.BuildFollowersCollection(followers) = ActivityPubSerializer.SerializeWithContext (dict [
             pair "id" $"https://{ActivityPubHostInformation.ApplicationHostname}/ActivityPub/Followers"
             pair "type" "Collection"
-            pair "totalItems" followersCount
-            pair "items" []
+            pair "totalItems" (Seq.length followers)
+            pair "items" [for f in followers do f.ActorId]
         ])
 
         member _.BuildFollowingCollection(following) = ActivityPubSerializer.SerializeWithContext (dict [
