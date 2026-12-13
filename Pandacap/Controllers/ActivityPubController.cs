@@ -219,15 +219,38 @@ namespace Pandacap.Controllers
                 id,
                 cancellationToken);
 
-        [HttpGet]
-        public async Task UpdateRelationshipStatus(CancellationToken cancellationToken)
+        [HttpPost]
+        public async Task UpdateRelationshipStatus(, CancellationToken cancellationToken)
         {
-            var actorId = "https://hackers.pub/ap/actors/019ed148-3197-78eb-a581-2a0009b5408b";
+            await foreach (var follower in pandacapDbContext.ActivityPubFollowers
+                .Where(f => f.ActorId == actorId)
+                .AsAsyncEnumerable())
+            {
+                if (follower.RemoteRelationshipStatus.IsPending())
+                {
+                    var result = await activityPubRelationshipListService.SearchRemoteFollowingAsync(
+                        follower.ActorId,
+                        ActivityPubHostInformation.ActorId,
+                        cancellationToken);
+
+                    follower.RemoteRelationshipStatus = result switch
+                    {
+                        RelationshipListCheckResult.Found => RemoteRelationshipStatus.ConfirmedPresent,
+                        RelationshipListCheckResult.NotFound => RemoteRelationshipStatus.ConfirmedAbsent,
+                        _ => follower.RemoteRelationshipStatus.IsPresent()
+                            ? RemoteRelationshipStatus.AssumedPresent
+                            : RemoteRelationshipStatus.AssumedAbsent,
+                    };
+
+                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
+                }
+            }
+
             await foreach (var follow in pandacapDbContext.ActivityPubFollows
                 .Where(f => f.ActorId == actorId)
                 .AsAsyncEnumerable())
             {
-                //if (follow.RemoteRelationshipStatus.IsPending())
+                if (follow.RemoteRelationshipStatus.IsPending())
                 {
                     var result = await activityPubRelationshipListService.SearchRemoteFollowersAsync(
                         follow.ActorId,
