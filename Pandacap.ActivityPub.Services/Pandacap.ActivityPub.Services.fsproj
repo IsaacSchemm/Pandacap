@@ -13,7 +13,8 @@
     <Compile Include="ActivityPubRelationshipTranslator.fs" />
     <Compile Include="ActivityPubInteractionTranslator.fs" />
     <Compile Include="ActivityPubRequestHandler.fs" />
-    <Compile Include="ActivityPubInboxRequestHandler.fs" />
+    <Compile Include="TrustedActivityPubInboxRequestHandler.fs" />
+    <Compile Include="UntrustedActivityPubInboxRequestHandler.fs" />
     <Compile Include="DependencyInjectionExtensions.fs" />
   </ItemGroup>
 
