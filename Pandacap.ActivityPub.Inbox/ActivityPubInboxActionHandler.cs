@@ -120,7 +120,7 @@ namespace Pandacap.ActivityPub.Inbox
 
             if (existing == null)
             {
-                pandacapDbContext.ActivityPubFollowers.Add(new ActivityPubFollower
+                existing = new ActivityPubFollower
                 {
                     ActorId = actor.Id,
                     AddedAt = DateTimeOffset.UtcNow,
@@ -130,8 +130,12 @@ namespace Pandacap.ActivityPub.Inbox
                     PreferredUsername = actor.PreferredUsername,
                     Url = actor.Url,
                     IconUrl = actor.IconUrl
-                });
+                };
+
+                pandacapDbContext.ActivityPubFollowers.Add(existing);
             }
+
+            existing.RemoteRelationshipStatus = RemoteRelationshipStatus.PendingPresent;
 
             // Queue an Accept notification to be sent to this actor.
             // (Pandacap automatically approves all ActivityPub followers.)
@@ -161,7 +165,7 @@ namespace Pandacap.ActivityPub.Inbox
                 .AsAsyncEnumerable()
                 .WithCancellation(cancellationToken))
             {
-                pandacapDbContext.Remove(follower);
+                follower.RemoteRelationshipStatus = RemoteRelationshipStatus.PendingAbsent;
             }
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);

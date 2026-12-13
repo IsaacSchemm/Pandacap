@@ -186,21 +186,29 @@ namespace Pandacap.Controllers
                 .Where(a => a.Id == id)
                 .FirstOrDefaultAsync(cancellationToken);
 
-            if (activity == null || activity.ProcessedAt != null)
+            if (activity == null || activity.ProcessedAt != null || activity.Error)
                 return;
 
-            // Expand JSON-LD
-            JObject document = JObject.Parse(activity.JsonBody);
-            var expansionObj = expansionService.ExpandFirst(document);
-            if (expansionObj == null)
-                return;
+            try
+            {
+                // Expand JSON-LD
+                JObject document = JObject.Parse(activity.JsonBody);
+                var expansionObj = expansionService.ExpandFirst(document);
+                if (expansionObj == null)
+                    return;
 
-            await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
-                expansionObj,
-                ActivityPubHostInformation.ActorId,
-                cancellationToken);
+                await activityPubInboxRequestHandler.ProcessInboxMessageAsync(
+                    expansionObj,
+                    ActivityPubHostInformation.ActorId,
+                    cancellationToken);
 
-            activity.ProcessedAt = DateTimeOffset.UtcNow;
+                activity.ProcessedAt = DateTimeOffset.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                activity.Error = true;
+                activity.ErrorMessage = ex.Message;
+            }
 
             await pandacapDbContext.SaveChangesAsync(cancellationToken);
         }

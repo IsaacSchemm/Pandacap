@@ -25,7 +25,6 @@ using System.Text;
 namespace Pandacap.Controllers
 {
     public class ProfileController(
-        IActivityPubInboxRequestHandler activityPubInboxRequestHandler,
         IATProtoFeedRefresher atProtoFeedRefresher,
         BlobServiceClient blobServiceClient,
         IDeliveryInboxCollector deliveryInboxCollector,
