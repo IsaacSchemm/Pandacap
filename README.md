@@ -124,11 +124,12 @@ All incoming ActivityPub activites are treated as untrusted and verified, to the
 by making requests to the remote server of the actor and object that the activity claims to reference.
 Actors, posts, and announcements are fetched from the remote server, and their IDs must share a hostname.
 
-Pandacap maintains quotas for the number of incoming ActivityPub activities it will queue for processing within a given calendar day:
+Pandacap maintains separate quotas for the number of incoming ActivityPub activities it will queue for processing within a given calendar day:
 
 * `Announce`: 100
-* `Announce` + `Delete`: 150
-* `Announce` + `Delete` + `Like` + `Bite` + `Follow` + `Undo` + `Accept` + `Reject` + `Create` + `Update`: 300
+* `Delete`: 200
+* `Create` + `Update`: 100
+* `Like` + `Bite` + `Follow` + `Undo` + `Accept` + `Reject`: 50
 
 Other activity types are ignored and do not hit the queue.
 `Announce` activities from Lemmy communities that have been added to the "Communities" tab in Pandacap also get ignored here

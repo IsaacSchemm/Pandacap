@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.FSharp.Collections;
+using Microsoft.FSharp.Core;
 using Newtonsoft.Json.Linq;
 using Pandacap.ActivityPub.FollowerSynchronization.Interfaces;
 using Pandacap.ActivityPub.JsonLd.Interfaces;
@@ -261,51 +262,31 @@ namespace Pandacap.Controllers
             }
         }
 
-        public static class ActivityTypeCategories
-        {
-            private static readonly FSharpSet<string> High = [
-                "https://www.w3.org/ns/activitystreams#Follow",
-                "https://www.w3.org/ns/activitystreams#Undo",
-                "https://www.w3.org/ns/activitystreams#Accept",
-                "https://www.w3.org/ns/activitystreams#Reject",
-                "https://www.w3.org/ns/activitystreams#Like",
-                "https://ns.mia.jetzt/as#Bite",
-                "https://www.w3.org/ns/activitystreams#Create",
-                "https://www.w3.org/ns/activitystreams#Update"
-            ];
-
-            private static readonly FSharpSet<string> Medium = [
-                "https://www.w3.org/ns/activitystreams#Delete"
-            ];
-
-            private static readonly FSharpSet<string> Low = [
-                "https://www.w3.org/ns/activitystreams#Announce"
-            ];
-
-            public static readonly FSharpSet<string> All = [.. High, .. Medium, .. Low];
-
-            public static int GetNewActivityRejectionCount(string newActivityType) =>
-                High.Contains(newActivityType) ? 300
-                : Medium.Contains(newActivityType) ? 150
-                : 100;
-        }
-
         private async Task<bool> ShouldAcceptActivityAsync(
-            string activityType,
+            string activityTypeString,
             CancellationToken cancellationToken)
         {
             var today = DateTime.UtcNow.Date;
 
-            var activityCount = await pandacapDbContext.ActivityPubInboundActivities
+            var category = InboundActivityTypeModule.tryParseAll([activityTypeString])
+                .Select(t => t.Category)
+                .SingleOrDefault();
+
+            if (category == null)
+                return false;
+
+            var activityTypeStrings = await pandacapDbContext.ActivityPubInboundActivities
                 .Where(a => a.ReceivedAt >= today)
-                .CountAsync(cancellationToken);
+                .Select(a => a.ActivityType)
+                .ToListAsync(cancellationToken);
 
-            var threshold = ActivityTypeCategories.GetNewActivityRejectionCount(activityType);
+            var categoryCount = InboundActivityTypeModule.tryParseAll(activityTypeStrings)
+                .Count(t => t.Category == category);
 
-            return activityCount < threshold;
+            return categoryCount < category.Quota;
         }
 
-        private static bool ShouldIgnoreActivity(string activityType) =>
-            !ActivityTypeCategories.All.Contains(activityType);
+        private static bool ShouldIgnoreActivity(string activityTypeString) =>
+            !InboundActivityTypeModule.tryParseAll([activityTypeString]).Any();
     }
 }
