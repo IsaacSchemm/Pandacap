@@ -2,9 +2,6 @@ namespace Pandacap.ActivityPub.Models
 
 open Microsoft.FSharp.Reflection
 
-type InboundContentActivity = Create | Update
-type InboundGeneralActivity = Follow | Undo | Accept | Reject | Like | Bite
-
 [<RequireQualifiedAccess>]
 type InboundActivityTypeCategory = Announce | Content | Delete | General
 with
@@ -37,15 +34,10 @@ with
 
 module InboundActivityType =
     let all = [
-        Follow
-        Undo
-        Accept
-        Reject
-        Like
-        Bite
-        Create
-        Update
+        Announce
+        Create; Update
         Delete
+        Follow; Undo; Accept; Reject; Like; Bite
     ]
 
     let tryParse id =
