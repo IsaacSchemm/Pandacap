@@ -140,7 +140,7 @@ An inbox request against a full quota will result in an HTTP status code of `503
 #### Details
 
 * `Follow`: Adds the actor to Pandacap's followers list (if not already present), marks them as "present", and sends an `Accept` activity.
-* `Undo > Follow`: Marks the actor in Pandacap's followers list (if any) as "pending" and "absent". Other `Undo` activities are skipped.
+* `Undo Follow`: Marks the actor in Pandacap's followers list (if any) as "pending" and "absent". Other `Undo` activities are skipped.
 * `Accept`: Marks the actor in Pandacap's following list (if any) as "present" and "pending".
 * `Reject`: Marks the actor in Pandacap's following list (if any) as "absent" and "pending".
 * `Like` or `Bite`: If the target object is in Pandacap, adds the activity to the Notifications section.
@@ -148,10 +148,10 @@ An inbox request against a full quota will result in an HTTP status code of `503
   * If the actor sharing the post is one who Pandacap follows, adds the post to the Shares section of the inbox.
   * If the post being shared is in Pandacap, adds the activity to the Notifications section.
 * `Create`: If the actor who created the post is one who Pandacap follows, adds the post to the inbox.
-* `Update`:
-  * If the object being updated is the ID of the actor that the activity claims to be from, updates that actor's
-    information in the following and followers lists.
-* `Update` or `Delete`:
+* `Update` or `Delete` on the actor that the activity claims to be from:
+  * If the object is being updated, updates that actor's information in the following and followers lists.
+  * If the object is being deleted, marks that actor as "absent" and "pending" in the following and followers lists (effectively the same as a `Reject` plus an `Undo Follow`).
+* `Update` or `Delete` on a post:
   * If the post still exists on the remote server, and Pandacap has a copy of it stored as a DM or reply, update that copy.
   * If the post no longer exists on the remote server, and Pandacap has a copy of it stored anywhere, delete that copy.
 
