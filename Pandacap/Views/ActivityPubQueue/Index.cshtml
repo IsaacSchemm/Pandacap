@@ -1,4 +1,13 @@
-﻿@model ActivityPubQueueViewModel
+﻿@using Pandacap.UserAgentStrings.Interfaces
+@model ActivityPubQueueViewModel
+
+@inject IUserAgentStringParser userAgentStringParser
+
+<p>
+    Your user agent: @userAgentStringParser.Parse(Context.Request.Headers.UserAgent)
+    <br />
+    (<tt class="small" style="user-select: all">@Context.Request.Headers.UserAgent</tt>)
+</p>
 
 @if (!Model.Inbound.IsEmpty)
 {

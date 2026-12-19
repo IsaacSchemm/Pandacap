@@ -1,6 +1,7 @@
 ﻿using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FSharp.Collections;
 using Pandacap.Configuration;
 using Pandacap.Database;
 
@@ -26,6 +27,20 @@ namespace Pandacap.Controllers
 
                 await pandacapDbContext.SaveChangesAsync(cancellationToken);
             }
+
+            if (DateTimeOffset.UtcNow.Year >= 2027)
+            {
+                var found = false;
+
+                await foreach (var entry in pandacapDbContext.BlobAccessLogEntries)
+                {
+                    found = true;
+                    pandacapDbContext.BlobAccessLogEntries.Remove(entry);
+                }
+
+                if (found)
+                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
+            }
         }
 
         private async Task<IActionResult> ProxyAsync(Post post, Guid blobId, CancellationToken cancellationToken)
@@ -48,18 +63,49 @@ namespace Pandacap.Controllers
             return NotFound();
         }
 
+        private static readonly FSharpSet<string> AllowedUserAgentSubstrings = [
+            "bluesky-firehose-labeler",
+            "Wafrn",
+            "Bridgy Fed",
+            "BskyAppView",
+            "BskyAppView",
+        ];
+
+        private static readonly FSharpSet<string> KnownBotUserAgentSubstrings = [
+            "ShapBot", // https://parallel.ai/parallel-web-systems-bots
+            "KeenableBot", // https://app.keenable.ai/bot
+            "ClaudeBot",
+        ];
+
+        private static bool IsKnownBot(string? str) =>
+            str != null && KnownBotUserAgentSubstrings.Any(str.Contains);
+
         [Route("Blobs/UserPosts/{postId}/{blobId}")]
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Images(Guid postId, Guid blobId, CancellationToken cancellationToken)
         {
-            if (Request.Host.Host != DeploymentInformation.ImageHostname)
-                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{postId}/{blobId}");
+            // Guard against accidental DoS on low Azure tiers:
+            // 1. Blobs attached to old posts are delivered by an alternate server in a different Azure region
+            // 2. A handful of known bots are blocked from downloading post blobs except in a short period before the quota resets
+
+            var targetTime = DateTimeOffset.UtcNow.Date.AddDays(1) - TimeSpan.FromMinutes(30);
+
+            if (Request.Headers.UserAgent.Any(IsKnownBot)
+                && DateTimeOffset.UtcNow < targetTime)
+            {
+                Request.Headers.RetryAfter = $"{targetTime:R}";
+                return StatusCode(503);
+            }
 
             var post = await pandacapDbContext.Posts.Where(p => p.Id == postId)
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (post == null)
                 return NotFound();
+
+            var age = DateTimeOffset.UtcNow - post.PublishedTime;
+            if (age > TimeSpan.FromDays(1) && Request.Host.Host != DeploymentInformation.ImageHostname)
+                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{postId}/{blobId}");
 
             var image = post.Blobs.FirstOrDefault(b => b.Id == blobId);
 
@@ -75,9 +121,6 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Uploads(Guid id, CancellationToken cancellationToken)
         {
-            if (Request.Host.Host != DeploymentInformation.ImageHostname)
-                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/Uploads/{id}");
-
             var upload = await pandacapDbContext.Uploads
                 .Where(p => p.Id == id)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -101,9 +144,6 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> UploadsRaster(Guid id, CancellationToken cancellationToken)
         {
-            if (Request.Host.Host != DeploymentInformation.ImageHostname)
-                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/Uploads/{id}/Raster");
-
             var upload = await pandacapDbContext.Uploads
                 .Where(p => p.Id == id)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -119,9 +159,6 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Avatar(Guid? id, CancellationToken cancellationToken)
         {
-            if (Request.Host.Host != DeploymentInformation.ImageHostname)
-                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/Avatar");
-
             var avatars = await pandacapDbContext.Avatars
                 .ToListAsync(cancellationToken);
 

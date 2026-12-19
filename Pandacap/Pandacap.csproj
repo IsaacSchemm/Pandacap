@@ -73,6 +73,7 @@
     <ProjectReference Include="..\Pandacap.Rss\Pandacap.Rss.csproj" />
     <ProjectReference Include="..\Pandacap.UI.Lists\Pandacap.UI.Lists.csproj" />
     <ProjectReference Include="..\Pandacap.UI.Posts\Pandacap.UI.Posts.csproj" />
+    <ProjectReference Include="..\Pandacap.UserAgentStrings\Pandacap.UserAgentStrings.fsproj" />
     <ProjectReference Include="..\Pandacap.VectorSearch\Pandacap.VectorSearch.csproj" />
     <ProjectReference Include="..\Pandacap.Weasyl.Scraping\Pandacap.Weasyl.Scraping.fsproj" />
   </ItemGroup>

@@ -40,6 +40,7 @@ using Pandacap.PostCreation;
 using Pandacap.Resolvers;
 using Pandacap.Rss;
 using Pandacap.UI.Posts;
+using Pandacap.UserAgentStrings;
 using Pandacap.VectorSearch;
 using Pandacap.VectorSearch.Models;
 using System.Threading.RateLimiting;
@@ -190,6 +191,7 @@ builder.Services
     .AddReplyCollationService()
     .AddResolvers()
     .AddUIPostProviders()
+    .AddUserAgentStringParser()
     .AddVectorSearch()
     .AddScoped<TokenUpdater>();
 
