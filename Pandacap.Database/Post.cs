@@ -195,7 +195,7 @@ namespace Pandacap.Database
 
         private class ImageAdapter(Post post, Image image) : IActivityPubImage
         {
-            public string Url => $"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{post.Id}/{image.Raster.Id}";
+            public string Url => $"https://{DeploymentInformation.ActivityPubHostname}/Blobs/UserPosts/{post.Id}/{image.Raster.Id}";
 
             string IActivityPubImage.AltText => image.AltText ?? "";
 
@@ -227,7 +227,7 @@ namespace Pandacap.Database
 
         private class Thumbnail(Post post, Image image) : IPostThumbnail
         {
-            string IPostThumbnail.Url => $"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{post.Id}/{image.PrimaryThumbnail.Id}";
+            string IPostThumbnail.Url => $"/Blobs/UserPosts/{post.Id}/{image.PrimaryThumbnail.Id}";
             string IPostThumbnail.AltText => image.AltText!;
         }
 

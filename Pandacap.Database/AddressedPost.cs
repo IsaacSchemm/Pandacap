@@ -2,6 +2,7 @@
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Models.Interfaces;
 using Pandacap.ActivityPub.Replies.Interfaces;
+using Pandacap.Configuration;
 using Pandacap.Text;
 using Pandacap.UI.Badges;
 using Pandacap.UI.Elements;
@@ -115,7 +116,7 @@ namespace Pandacap.Database
 
         string? IReplyRoot.Summary => null;
 
-        string? IReplyRoot.Usericon => $"https://{Pandacap.Configuration.DeploymentInformation.ImageHostname}/Blobs/Avatar";
+        string? IReplyRoot.Usericon => $"https://{DeploymentInformation.UIHostname}/Blobs/Avatar";
 
         string? IReplyRoot.Username => ActivityPubHostInformation.Username;
     }

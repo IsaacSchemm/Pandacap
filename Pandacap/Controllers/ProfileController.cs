@@ -50,7 +50,7 @@ namespace Pandacap.Controllers
                     ? []
                     : [new(
                         avatar.ContentType,
-                        $"https://{DeploymentInformation.ImageHostname}/Blobs/Avatar/{avatar.Id}")],
+                        $"https://{DeploymentInformation.ActivityPubHostname}/Blobs/Avatar/{avatar.Id}")],
                 links: [],
                 publicKeyPem: key,
                 username: ActivityPubHostInformation.Username,

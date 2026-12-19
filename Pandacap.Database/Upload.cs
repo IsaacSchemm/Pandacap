@@ -39,6 +39,6 @@ namespace Pandacap.Database
 
         string? IPost.Usericon => null;
 
-        string IPostThumbnail.Url => $"https://{DeploymentInformation.ImageHostname}/Blobs/Uploads/{Id}";
+        string IPostThumbnail.Url => $"/Blobs/Uploads/{Id}";
     }
 }

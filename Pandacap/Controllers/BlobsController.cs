@@ -1,19 +1,20 @@
 ﻿using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.FSharp.Collections;
 using Pandacap.Configuration;
 using Pandacap.Database;
+using Pandacap.UserAgentStrings.Interfaces;
 
 namespace Pandacap.Controllers
 {
     public class BlobsController(
         BlobServiceClient blobServiceClient,
-        PandacapDbContext pandacapDbContext) : Controller
+        PandacapDbContext pandacapDbContext,
+        IUserAgentStringParser userAgentStringParser) : Controller
     {
         private async Task LogAsync(object blobName, CancellationToken cancellationToken)
         {
-            if (DateTimeOffset.UtcNow < new DateTime(2026, 12, 21)
+            if (DateTimeOffset.UtcNow < new DateTime(2026, 12, 25)
                 && await pandacapDbContext.BlobAccessLogEntries.CountAsync(cancellationToken) < 1000)
             {
                 pandacapDbContext.BlobAccessLogEntries.Add(new()
@@ -63,39 +64,17 @@ namespace Pandacap.Controllers
             return NotFound();
         }
 
-        private static readonly FSharpSet<string> AllowedUserAgentSubstrings = [
-            "bluesky-firehose-labeler",
-            "Wafrn",
-            "Bridgy Fed",
-            "BskyAppView",
-            "BskyAppView",
-        ];
-
-        private static readonly FSharpSet<string> KnownBotUserAgentSubstrings = [
-            "ShapBot", // https://parallel.ai/parallel-web-systems-bots
-            "KeenableBot", // https://app.keenable.ai/bot
-            "ClaudeBot",
-        ];
-
-        private static bool IsKnownBot(string? str) =>
-            str != null && KnownBotUserAgentSubstrings.Any(str.Contains);
-
         [Route("Blobs/UserPosts/{postId}/{blobId}")]
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Images(Guid postId, Guid blobId, CancellationToken cancellationToken)
         {
-            // Guard against accidental DoS on low Azure tiers:
-            // 1. Blobs attached to old posts are delivered by an alternate server in a different Azure region
-            // 2. A handful of known bots are blocked from downloading post blobs except in a short period before the quota resets
+            // Blobs for older posts are delivered by an alternate server, which is in a different
+            // Azure region and has a separate quota. This prevents an exceeded quota on that server
+            // from impacting other features of the application.
 
-            var targetTime = DateTimeOffset.UtcNow.Date.AddDays(1) - TimeSpan.FromMinutes(30);
-
-            if (Request.Headers.UserAgent.Any(IsKnownBot)
-                && DateTimeOffset.UtcNow < targetTime)
-            {
-                Request.Headers.RetryAfter = $"{targetTime:R}";
-                return StatusCode(503);
-            }
+            // For those posts, if the user agent string is not a recognized web browser,
+            // requests are blocked outside of a 30-minute period each day before the quota resets,
+            // which should limit how often the alternate server goes down.
 
             var post = await pandacapDbContext.Posts.Where(p => p.Id == postId)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -104,8 +83,24 @@ namespace Pandacap.Controllers
                 return NotFound();
 
             var age = DateTimeOffset.UtcNow - post.PublishedTime;
-            if (age > TimeSpan.FromDays(1) && Request.Host.Host != DeploymentInformation.ImageHostname)
-                return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{postId}/{blobId}");
+
+            if (age > TimeSpan.FromDays(30))
+            {
+                var targetDate = DateTime.UtcNow.Date.AddDays(1);
+
+                var targetTime = new DateTimeOffset(targetDate, TimeSpan.Zero) - TimeSpan.FromMinutes(30);
+
+                var userAgent = userAgentStringParser.Parse(Request.Headers.UserAgent);
+
+                if (!userAgent.IsBrowser && DateTimeOffset.UtcNow < targetTime)
+                {
+                    Response.Headers.RetryAfter = $"{targetTime:R}";
+                    return StatusCode(503);
+                }
+
+                if (Request.Host.Host != DeploymentInformation.ImageHostname)
+                    return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{postId}/{blobId}");
+            }
 
             var image = post.Blobs.FirstOrDefault(b => b.Id == blobId);
 

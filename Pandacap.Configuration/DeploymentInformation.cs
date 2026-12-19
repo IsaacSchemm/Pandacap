@@ -25,7 +25,7 @@
         }
 
         /// <summary>
-        /// The host / domain name used by Pandacap for images.
+        /// The host / domain name used by Pandacap to serve images on old posts.
         /// </summary>
         public static string ImageHostname
         {
