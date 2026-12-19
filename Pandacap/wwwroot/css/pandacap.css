@@ -49,6 +49,12 @@ img.feed-image {
     height: 200px;
 }
 
+img.feed-image::before {
+    display: block;
+    height: 200px;
+    overflow: hidden;
+}
+
 @supports (object-fit: contain) {
     img.feed-image {
         width: 100%;
