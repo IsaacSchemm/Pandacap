@@ -1,7 +1,4 @@
-﻿@using Pandacap.UserAgentStrings.Interfaces
-@model ActivityPubQueueViewModel
-
-@inject IUserAgentStringParser userAgentStringParser
+﻿@model ActivityPubQueueViewModel
 
 @if (!Model.Inbound.IsEmpty)
 {
@@ -59,31 +56,4 @@
             </tbody>
         </table>
     }
-}
-
-@if (!Model.BlobAccess.IsEmpty)
-{
-    <h1>Blob Access</h1>
-
-    <h2>All recorded access logs</h2>
-
-    <table class="table">
-        <thead>
-            <tr>
-                <th scope="col">User agent string</th>
-                <th scope="col">Example IP address</th>
-                <th scope="col">Total</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var x in Model.BlobAccess)
-            {
-                <tr>
-                    <td>@x.UserAgent</td>
-                    <td>@x.ExampleIpAddress</td>
-                    <td>@x.Count</td>
-                </tr>
-            }
-        </tbody>
-    </table>
 }

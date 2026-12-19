@@ -14,34 +14,16 @@ namespace Pandacap.Controllers
     {
         private async Task LogAsync(object blobName, CancellationToken cancellationToken)
         {
-            if (DateTimeOffset.UtcNow < new DateTime(2026, 12, 25)
-                && await pandacapDbContext.BlobAccessLogEntries.CountAsync(cancellationToken) < 1000)
-            {
-                pandacapDbContext.BlobAccessLogEntries.Add(new()
-                {
-                    BlobAccessLogEntryId = Guid.NewGuid(),
-                    BlobName = $"{blobName}",
-                    Timestamp = DateTimeOffset.UtcNow,
-                    UserAgent = (Request?.Headers?.UserAgent)?.ToString(),
-                    IpAddress = Request?.HttpContext?.Connection?.RemoteIpAddress?.ToString(),
-                });
+            var found = false;
 
+            await foreach (var entry in pandacapDbContext.BlobAccessLogEntries)
+            {
+                found = true;
+                pandacapDbContext.BlobAccessLogEntries.Remove(entry);
+            }
+
+            if (found)
                 await pandacapDbContext.SaveChangesAsync(cancellationToken);
-            }
-
-            if (DateTimeOffset.UtcNow.Year >= 2027)
-            {
-                var found = false;
-
-                await foreach (var entry in pandacapDbContext.BlobAccessLogEntries)
-                {
-                    found = true;
-                    pandacapDbContext.BlobAccessLogEntries.Remove(entry);
-                }
-
-                if (found)
-                    await pandacapDbContext.SaveChangesAsync(cancellationToken);
-            }
         }
 
         private async Task<IActionResult> ProxyAsync(Post post, Guid blobId, CancellationToken cancellationToken)
@@ -68,13 +50,9 @@ namespace Pandacap.Controllers
         [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> Images(Guid postId, Guid blobId, CancellationToken cancellationToken)
         {
-            // Blobs for older posts are delivered by an alternate server, which is in a different
-            // Azure region and has a separate quota. This prevents an exceeded quota on that server
-            // from impacting other features of the application.
-
-            // For those posts, if the user agent string is not a recognized web browser,
-            // requests are blocked outside of a 30-minute period each day before the quota resets,
-            // which should limit how often the alternate server goes down.
+            // For new posts (those within the past week) and for known web browsers, blobs are delivered from the main Pandacap server.
+            // Other posts are delivered from an alternate server with a separate different data output quota.
+            // This prevents an exceeded quota on that server from impacting the rest of the application.
 
             var post = await pandacapDbContext.Posts.Where(p => p.Id == postId)
                 .SingleOrDefaultAsync(cancellationToken);
@@ -84,7 +62,7 @@ namespace Pandacap.Controllers
 
             var age = DateTimeOffset.UtcNow - post.PublishedTime;
 
-            if (age > TimeSpan.FromDays(30))
+            if (age > TimeSpan.FromDays(7))
             {
                 var targetDate = DateTime.UtcNow.Date.AddDays(1);
 
@@ -97,9 +75,6 @@ namespace Pandacap.Controllers
                     Response.Headers.RetryAfter = $"{targetTime:R}";
                     return StatusCode(503);
                 }
-
-                if (Request.Host.Host != DeploymentInformation.ImageHostname)
-                    return Redirect($"https://{DeploymentInformation.ImageHostname}/Blobs/UserPosts/{postId}/{blobId}");
             }
 
             var image = post.Blobs.FirstOrDefault(b => b.Id == blobId);
