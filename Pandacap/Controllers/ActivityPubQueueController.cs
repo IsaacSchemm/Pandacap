@@ -12,7 +12,7 @@ namespace Pandacap.Controllers
     {
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var cutoff = DateTimeOffset.UtcNow.AddDays(-5).Date;
+            var cutoff = DateTimeOffset.UtcNow.AddDays(-2).Date;
 
             var inbound = await pandacapDbContext.ActivityPubInboundActivities
                 .Where(a => a.ReceivedAt >= cutoff)
@@ -64,10 +64,24 @@ namespace Pandacap.Controllers
                 .ThenBy(t => t.Host)
                 .ToListAsync(cancellationToken);
 
+            var blobAccess = await pandacapDbContext.BlobAccessLogEntries
+                .AsAsyncEnumerable()
+                .GroupBy(e => e.UserAgent)
+                .OrderByDescending(g => g.Count())
+                .Take(10)
+                .Select(g => new ActivityPubQueueViewModel.BlobAccessGroup
+                {
+                    UserAgent = g.Key,
+                    ExampleIpAddress = g.Select(e => e.IpAddress).FirstOrDefault(a => !string.IsNullOrEmpty(a)),
+                    Count = g.Count()
+                })
+                .ToListAsync(cancellationToken);
+
             return View(new ActivityPubQueueViewModel
             {
                 Inbound = [.. inbound],
-                Outbound = [.. outbound]
+                Outbound = [.. outbound],
+                BlobAccess = [.. blobAccess]
             });
         }
     }

@@ -10,6 +10,24 @@ namespace Pandacap.Controllers
         BlobServiceClient blobServiceClient,
         PandacapDbContext pandacapDbContext) : Controller
     {
+        private async Task LogAsync(object blobName, CancellationToken cancellationToken)
+        {
+            if (DateTimeOffset.UtcNow < new DateTime(2026, 12, 21)
+                && await pandacapDbContext.BlobAccessLogEntries.CountAsync(cancellationToken) < 1000)
+            {
+                pandacapDbContext.BlobAccessLogEntries.Add(new()
+                {
+                    BlobAccessLogEntryId = Guid.NewGuid(),
+                    BlobName = $"{blobName}",
+                    Timestamp = DateTimeOffset.UtcNow,
+                    UserAgent = (Request?.Headers?.UserAgent)?.ToString(),
+                    IpAddress = Request?.HttpContext?.Connection?.RemoteIpAddress?.ToString(),
+                });
+
+                await pandacapDbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
         private async Task<IActionResult> ProxyAsync(Post post, Guid blobId, CancellationToken cancellationToken)
         {
             foreach (var br in post.Blobs)
@@ -48,6 +66,8 @@ namespace Pandacap.Controllers
             if (image == null)
                 return NotFound();
 
+            await LogAsync(blobId, cancellationToken);
+
             return await ProxyAsync(post, image.Id, cancellationToken);
         }
 
@@ -64,6 +84,8 @@ namespace Pandacap.Controllers
 
             if (upload == null)
                 return NotFound();
+
+            await LogAsync(upload.Id, cancellationToken);
 
             var blob = await blobServiceClient
                 .GetBlobContainerClient("blobs")
@@ -108,6 +130,8 @@ namespace Pandacap.Controllers
 
             if (avatar == null)
                 return Redirect("/images/trgray.svg");
+
+            await LogAsync(avatar.BlobName, cancellationToken);
 
             var blob = await blobServiceClient
                 .GetBlobContainerClient("blobs")

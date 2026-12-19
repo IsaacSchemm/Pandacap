@@ -1,47 +1,86 @@
 ﻿@model ActivityPubQueueViewModel
 
-<h1>Inbound (@Model.InboundCount)</h1>
+@if (!Model.Inbound.IsEmpty)
+{
+    <h1>Inbound</h1>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Type</th>
-            <th scope="col">Pending</th>
-            <th scope="col">Total</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var x in Model.Inbound)
-        {
+    @foreach (var g in Model.Inbound.GroupBy(x => x.Date))
+    {
+        <h2>@g.Key</h2>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Type</th>
+                    <th scope="col">Pending</th>
+                    <th scope="col">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var x in g)
+                {
+                    <tr>
+                        <td>@x.ActivityType</td>
+                        <td>@x.PendingCount</td>
+                        <td>@x.Count</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@if (!Model.Outbound.IsEmpty)
+{
+    <h1>Outbound</h1>
+
+    @foreach (var g in Model.Outbound.GroupBy(x => x.Date))
+    {
+        <h2>@g.Key</h2>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Destination Host</th>
+                    <th scope="col">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var x in g)
+                {
+                    <tr>
+                        <td>@x.Host</td>
+                        <td>@x.Count</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@if (!Model.BlobAccess.IsEmpty)
+{
+    <h1>Blob Access</h1>
+
+    <h2>All recorded access logs</h2>
+
+    <table class="table">
+        <thead>
             <tr>
-                <td>@x.Date</td>
-                <td>@x.ActivityType</td>
-                <td>@x.PendingCount</td>
-                <td>@x.Count</td>
+                <th scope="col">User agent string</th>
+                <th scope="col">Example IP address</th>
+                <th scope="col">Total</th>
             </tr>
-        }
-    </tbody>
-</table>
-
-<h1>Outbound (@Model.OutboundCount)</h1>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Destination Host</th>
-            <th scope="col">Total</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var x in Model.Outbound)
-        {
-            <tr>
-                <td>@x.Date</td>
-                <td>@x.Host</td>
-                <td>@x.Count</td>
-            </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var x in Model.BlobAccess)
+            {
+                <tr>
+                    <td>@x.UserAgent</td>
+                    <td>@x.ExampleIpAddress</td>
+                    <td>@x.Count</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

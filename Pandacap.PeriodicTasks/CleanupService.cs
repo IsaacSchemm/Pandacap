@@ -42,7 +42,7 @@ namespace Pandacap.PeriodicTasks
 
         public async Task RemoveOldInboundActivitiesAsync(CancellationToken cancellationToken = default)
         {
-            var lastWeek = DateTime.UtcNow - TimeSpan.FromDays(7);
+            var lastWeek = DateTime.UtcNow - TimeSpan.FromDays(3);
 
             while (true)
             {

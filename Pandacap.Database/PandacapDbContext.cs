@@ -59,6 +59,7 @@ namespace Pandacap.Database
         public DbSet<FurAffinityNote> FurAffinityNotes { get; set; }
         public DbSet<WeasylNotification> WeasylNotifications { get; set; }
         public DbSet<WeasylNote> WeasylNotes { get; set; }
+        public DbSet<BlobAccessLogEntry> BlobAccessLogEntries { get; set; }
 
         public IOfflinePlatformDataCache OfflinePlatformDataCache => this;
 
