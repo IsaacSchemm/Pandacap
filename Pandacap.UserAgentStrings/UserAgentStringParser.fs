@@ -1,42 +1,26 @@
 ﻿namespace Pandacap.UserAgentStrings
 
-open Pandacap.UserAgentStrings.Models
-open Pandacap.UserAgentStrings.Interfaces
 open System.Text.RegularExpressions
+open Pandacap.UserAgentStrings.Interfaces
 
 type internal UserAgentStringParser() =
     let expressionMap = [
-        (Regex "(?<n>Edg)/(?<v>[0-9.]+)", Browser)
-        (Regex "(?<n>Chrome)/(?<v>[0-9.]+)", Browser)
-        (Regex "Version/(?<v>[0-9.]+) .*(?<n>Safari)", Browser)
-        (Regex "(?<n>Firefox)/(?<v>[0-9.]+)", Browser)
-        (Regex "(?<n>Trident)/(?<v>[0-9.]+)", Browser)
+        (Regex "KHTML/[0-9.]+", fun _ -> Engine KHTML)
+        (Regex "Trident/[0-9.]+", fun _ -> Engine Trident)
 
-        (Regex "^(?<n>bluesky-firehose-labeler)/([0-9.]+)", Social)
-        (Regex "^(?<n>Bridgy Fed)", Social)
-        (Regex "^(?<n>BskyAppView)", Social)
-        (Regex "^(?<n>Mastodon)/(?<v>[0-9.]+)", Social)
-        (Regex "^(?<n>FlipboardProxy)/(?<v>[0-9.]+)", Social)
-        (Regex "^(?<n>Wafrn)/(?<v>[0-9.]+)", Social)
+        (Regex "compatible; (?<n>[^/,;\(\)]+)", fun str -> Other str)
 
-        (Regex "compatible; (?<n>[^/]+)/(?<v>[0-9.]+)", Other)
-        (Regex "^(?<n>[^/]+)/(?<v>[0-9.]+)", Other)
-        (Regex "^(?<n>.*)$", Other)
+        (Regex "Chrome/[0-9.]+", fun _ -> Engine Blink)
+        (Regex "AppleWebKit/[0-9.]+", fun _ -> Engine WebKit)
+        (Regex "rv:[0-9.]+.*Gecko", fun _ -> Engine Gecko)
+
+        (Regex "^(?<n>[^/,;\(\)]+)", fun str -> Other str)
     ]
 
     interface IUserAgentStringParser with
         member _.Parse(userAgentString) = Seq.head (seq {
-            for (expression, category) in expressionMap do
+            for (expression, builder) in expressionMap do
                 let m = expression.Match(userAgentString)
-                if m.Success then {
-                    name = m.Groups["n"].Value
-                    version = UserAgentVersion.Parse(m.Groups["v"].Value)
-                    category = category
-                }
-
-            {
-                name = "Unknown"
-                version = UserAgentVersion.Parse("")
-                category = Other
-            }
+                if m.Success then
+                    builder (m.Groups["n"].Value.Trim())
         })

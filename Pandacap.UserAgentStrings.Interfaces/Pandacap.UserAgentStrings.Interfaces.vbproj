@@ -5,8 +5,4 @@
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Pandacap.UserAgentStrings.Models\Pandacap.UserAgentStrings.Models.fsproj" />
-  </ItemGroup>
-
 </Project>

@@ -1,5 +1,3 @@
-Imports Pandacap.UserAgentStrings.Models
-
 Public Interface IUserAgentStringParser
-    Function Parse(userAgentString As String) As UserAgent
+    Function Parse(userAgentString As String) As IUserAgent
 End Interface
