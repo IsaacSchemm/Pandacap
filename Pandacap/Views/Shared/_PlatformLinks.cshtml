@@ -7,6 +7,11 @@
     link.Text
 }))
 {
+    if (group.All(link => link.Url == null))
+    {
+        continue;
+    }
+
     var primary = group.First();
     var alternate = group.Skip(1);
 

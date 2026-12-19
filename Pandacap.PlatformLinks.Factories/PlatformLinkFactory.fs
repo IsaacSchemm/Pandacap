@@ -45,8 +45,17 @@ module PlatformLinkFactory =
             }
 
         for handle in profile.BlueskyHandles do
-            for appView in BlueskyAppViews.All |> Seq.truncate 2 do {
-                category = "Bluesky"
+            {
+                category = "AT Protocol"
+                name = "AT Protocol"
+                icon = "atproto.svg"
+                username = Some $"@{handle}"
+                url = None
+                viewPost = fun _ -> None
+            }
+
+            for appView in BlueskyAppViews.All do {
+                category = "AT Protocol"
                 name = appView.name
                 icon = appView.icon
                 username = Some $"@{handle}"
@@ -55,18 +64,6 @@ module PlatformLinkFactory =
                     if isNull post.BlueskyDID || isNull post.BlueskyRecordKey
                     then None
                     else Some $"https://{appView.host}/profile/{post.BlueskyDID}/post/{post.BlueskyRecordKey}"
-            }
-
-            {
-                category = "Bluesky"
-                name = "Skyview"
-                icon = "skyview.svg"
-                username = Some $"@{handle}"
-                url = None
-                viewPost = fun post ->
-                    if isNull post.BlueskyDID || isNull post.BlueskyRecordKey
-                    then None
-                    else Some $"""https://skyview.social?url={Uri.EscapeDataString($"https://bsky.app/profile/{post.BlueskyDID}/post/{post.BlueskyRecordKey}")}"""
             }
 
         for username in profile.DeviantArtUsernames do {
@@ -105,22 +102,18 @@ module PlatformLinkFactory =
 
     type PlatformPost = {
         platform: Platform
-        url: string
+        url: string option
     } with
         interface IPlatformLink with
             member this.Category = this.platform.category
             member this.IconFilename = this.platform.icon
             member this.PlatformName = this.platform.name
             member _.Text = null
-            member this.Url = this.url
+            member this.Url = Option.toObj this.url
 
     let GetAllPostLinks(profile, post) = seq {
-        for platform in GetAllPlatforms profile do
-            match platform.viewPost post with
-            | None -> ()
-            | Some url ->
-                yield {
-                    platform = platform
-                    url = url
-                }
+        for platform in GetAllPlatforms profile do {
+            platform = platform
+            url = platform.viewPost post
+        }
     }
