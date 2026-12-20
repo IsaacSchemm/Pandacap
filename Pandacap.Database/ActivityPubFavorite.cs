@@ -44,6 +44,8 @@ namespace Pandacap.Database
 
         public List<Image> Attachments { get; set; } = [];
 
+        public string? Url { get; set; }
+
         Badge IPost.Badge => Badges.ActivityPub.WithHostFromUriString(ObjectId);
 
         string IPost.DisplayTitle => Name ?? TextConverter.FromHtml(Content);
@@ -52,7 +54,7 @@ namespace Pandacap.Database
 
         string IPost.InternalUrl => $"/RemotePosts?id={Uri.EscapeDataString(ObjectId)}";
 
-        string IPost.ExternalUrl => ObjectId;
+        string IPost.ExternalUrl => Url ?? ObjectId;
 
         DateTimeOffset IPost.PostedAt => CreatedAt;
 

@@ -48,7 +48,8 @@ namespace Pandacap.ActivityPub.Favorites
                         Name = attachment.Name,
                         Url = attachment.Url
                     })
-                ]
+                ],
+                Url = remotePost.Url
             });
 
             pandacapDbContext.ActivityPubOutboundActivities.Add(new()

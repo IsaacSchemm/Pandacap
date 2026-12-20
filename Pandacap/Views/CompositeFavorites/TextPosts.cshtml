@@ -55,31 +55,37 @@ else
                         </span>
                     </div>
 
-                    <div class="card">
-                        <div class="card-body">
-                            @if (item is ActivityPubFavorite ap)
-                            {
-                                if (!string.IsNullOrEmpty(ap.Name))
-                                {
-                                    <p>@ap.Name</p>
-                                }
-
+                    @if (item is ActivityPubFavorite ap && string.IsNullOrEmpty(ap.Name))
+                    {
+                        <div class="card">
+                            <div class="card-body">
                                 @Html.Raw(ap.Content)
-                            }
-                            else if (item is BlueskyPostFavorite bp)
-                            {
-                                <p>@bp.Text</p>
-                            }
-                            else if (item is DeviantArtFavorite d && d.Content is string dc)
-                            {
-                                @Html.Raw(dc)
-                            }
-                            else
-                            {
-                                @item.DisplayTitle
-                            }
+                            </div>
                         </div>
-                    </div>
+                    }
+                    else if (item is BlueskyPostFavorite bp)
+                    {
+
+                        <div class="card">
+                            <div class="card-body">
+                                <p>@bp.Text</p>
+                            </div>
+                        </div>
+                    }
+                    else if (item is DeviantArtFavorite d && d.Content is string dc)
+                    {
+                        <div class="card">
+                            <div class="card-body">
+                                @Html.Raw(dc)
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="my-3">
+                            <a href="@url">@item.DisplayTitle</a>
+                        </div>
+                    }
 
                     <p align="right" class="small text-muted">
                         <a href="@url">@item.PostedAt.Date.ToLongDateString()</a>

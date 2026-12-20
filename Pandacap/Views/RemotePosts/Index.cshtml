@@ -1,10 +1,17 @@
-﻿@using Pandacap.ActivityPub.RemoteObjects
-@model RemotePostViewModel
+﻿@model RemotePostViewModel
 
 @{
     var post = Model.RemotePost;
     ViewBag.Title = "View Remote Post";
 }
+
+<style type="text/css">
+    img {
+        max-width: 320px;
+        max-height: 320px;
+        object-fit: contain;
+    }
+</style>
 
 <p>
     <img width="50" height="50" src="@(post.AttributedTo.IconUrl ?? "/images/trgray.svg")" alt="">
