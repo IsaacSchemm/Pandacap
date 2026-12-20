@@ -16,6 +16,7 @@ using Pandacap.ActivityPub.RemoteObjects;
 using Pandacap.ActivityPub.Replies;
 using Pandacap.ActivityPub.Services;
 using Pandacap.ATProto.Feeds;
+using Pandacap.ATProto.FollowerEnumeration;
 using Pandacap.ATProto.HandleResolution;
 using Pandacap.ATProto.Services;
 using Pandacap.Audio;
@@ -170,6 +171,7 @@ builder.Services
     .AddATProtoHandleResolution()
     .AddATProtoServices()
     .AddAudioServices()
+    .AddBlueskyFollowerService()
     .AddCanonicalTagServices()
     .AddCanonicalTagTreeService()
     .AddCompositeNotificationHandler()

@@ -12,11 +12,11 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         @:&middot;
-        <a asp-action="Followers">Followers (@Model.FollowerCount)</a>
+        <a asp-action="Followers">Followers</a>
         @:&middot;
         <a asp-controller="ActivityPubPosts" asp-action="Index">Posts</a>
         @:&middot;
-        <a asp-controller="Favorites" asp-action="Index">Favorites (@Model.FavoritesCount)</a>
+        <a asp-controller="Favorites" asp-action="Index">Favorites</a>
         @:&middot;
         <a asp-action="UploadAvatar">Avatar</a>
         @:&middot;

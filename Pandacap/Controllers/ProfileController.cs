@@ -8,6 +8,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Pandacap.ActivityPub.Models;
 using Pandacap.ActivityPub.Outbox.Interfaces;
 using Pandacap.ActivityPub.Services.Interfaces;
+using Pandacap.ATProto.FollowerEnumeration.Interfaces;
+using Pandacap.ATProto.Models;
 using Pandacap.Configuration;
 using Pandacap.Constants;
 using Pandacap.Database;
@@ -15,6 +17,7 @@ using Pandacap.Extensions;
 using Pandacap.Ingestion.Interfaces;
 using Pandacap.Models;
 using Pandacap.PlatformLinks.Interfaces;
+using Pandacap.UI.Badges;
 using Pandacap.UI.Elements;
 using Pandacap.UI.Lists;
 using Pandacap.VectorSearch.Interfaces;
@@ -27,6 +30,7 @@ namespace Pandacap.Controllers
     public class ProfileController(
         IATProtoFeedRefresher atProtoFeedRefresher,
         BlobServiceClient blobServiceClient,
+        IBlueskyFollowerService blueskyFollowerService,
         IDeliveryInboxCollector deliveryInboxCollector,
         IFeedRefresher feedRefresher,
         IActivityPubCommunicationPrerequisites keyProvider,
@@ -91,9 +95,7 @@ namespace Pandacap.Controllers
                     PlatformLinks = await platformLinkProvider.GetProfileLinksAsync().ToListAsync(cancellationToken),
                     RecentArtwork = artwork,
                     RecentTextPosts = textPosts,
-                    FollowerCount = await pandacapDbContext.ActivityPubFollowers.CountAsync(cancellationToken),
                     FollowingCount = await EnumeratePublicFollowsAsync().CountAsync(cancellationToken),
-                    FavoritesCount = await pandacapDbContext.ActivityPubFavorites.CountAsync(cancellationToken),
                     VectorSearchEnabled = vectorSearchIndexClient.VectorSearchEnabled
                 };
             }
@@ -207,13 +209,25 @@ namespace Pandacap.Controllers
         [Authorize]
         public async Task<IActionResult> Followers(CancellationToken cancellationToken)
         {
-            var followers = await pandacapDbContext.ActivityPubFollowers
+            var activityPubFollowers = await pandacapDbContext.ActivityPubFollowers
                 .OrderByDescending(f => f.AddedAt)
                 .ToListAsync(cancellationToken);
 
+            var did = await pandacapDbContext.Posts
+                .OrderByDescending(post => post.PublishedTime)
+                .Where(post => post.BlueskyDID != null)
+                .Select(post => post.BlueskyDID)
+                .FirstAsync(cancellationToken);
+
+            var atProtoFollowers = did == null
+                ? []
+                : await blueskyFollowerService
+                    .GetFollowersAsync(did)
+                    .ToListAsync(cancellationToken);
+
             return View(new FollowerViewModel
             {
-                Items = followers,
+                Followers = [.. activityPubFollowers, .. atProtoFollowers],
                 ProblemInboxes = await GetProblemInboxesAsync(cancellationToken)
             });
         }

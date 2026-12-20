@@ -10,9 +10,7 @@ namespace Pandacap.Models
         public IReadOnlyList<Post> RecentArtwork { get; set; } = [];
         public IReadOnlyList<Post> RecentTextPosts { get; set; } = [];
 
-        public int FollowerCount { get; set; }
         public int FollowingCount { get; set; }
-        public int FavoritesCount { get; set; }
 
         public bool VectorSearchEnabled { get; set; }
     }
