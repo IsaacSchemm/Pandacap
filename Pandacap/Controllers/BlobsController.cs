@@ -1,7 +1,6 @@
 ﻿using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Pandacap.Configuration;
 using Pandacap.Database;
 using Pandacap.UserAgentStrings.Interfaces;
 
@@ -12,20 +11,6 @@ namespace Pandacap.Controllers
         PandacapDbContext pandacapDbContext,
         IUserAgentStringParser userAgentStringParser) : Controller
     {
-        private async Task LogAsync(object blobName, CancellationToken cancellationToken)
-        {
-            var found = false;
-
-            await foreach (var entry in pandacapDbContext.BlobAccessLogEntries)
-            {
-                found = true;
-                pandacapDbContext.BlobAccessLogEntries.Remove(entry);
-            }
-
-            if (found)
-                await pandacapDbContext.SaveChangesAsync(cancellationToken);
-        }
-
         private async Task<IActionResult> ProxyAsync(Post post, Guid blobId, CancellationToken cancellationToken)
         {
             foreach (var br in post.Blobs)
@@ -82,8 +67,6 @@ namespace Pandacap.Controllers
             if (image == null)
                 return NotFound();
 
-            await LogAsync(blobId, cancellationToken);
-
             return await ProxyAsync(post, image.Id, cancellationToken);
         }
 
@@ -97,8 +80,6 @@ namespace Pandacap.Controllers
 
             if (upload == null)
                 return NotFound();
-
-            await LogAsync(upload.Id, cancellationToken);
 
             var blob = await blobServiceClient
                 .GetBlobContainerClient("blobs")
@@ -137,8 +118,6 @@ namespace Pandacap.Controllers
 
             if (avatar == null)
                 return Redirect("/images/trgray.svg");
-
-            await LogAsync(avatar.BlobName, cancellationToken);
 
             var blob = await blobServiceClient
                 .GetBlobContainerClient("blobs")
