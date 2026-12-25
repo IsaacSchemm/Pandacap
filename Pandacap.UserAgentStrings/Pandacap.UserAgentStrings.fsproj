@@ -7,8 +7,6 @@
 
   <ItemGroup>
     <Compile Include="AssemblyAttributes.fs" />
-    <Compile Include="Engine.fs" />
-    <Compile Include="UserAgent.fs" />
     <Compile Include="UserAgentStringParser.fs" />
     <Compile Include="DependencyInjectionExtensions.fs" />
   </ItemGroup>
