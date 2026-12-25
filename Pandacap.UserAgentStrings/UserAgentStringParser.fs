@@ -17,10 +17,12 @@ type internal UserAgentStringParser() =
         (Regex "^(?<n>[^/,;\(\)]+)", fun str -> Other str)
     ]
 
+    let parse userAgentString = Seq.head (seq {
+        for (expression, builder) in expressionMap do
+            let m = expression.Match(userAgentString)
+            if m.Success then
+                builder (m.Groups["n"].Value.Trim())
+    })
+
     interface IUserAgentStringParser with
-        member _.Parse(userAgentString) = Seq.head (seq {
-            for (expression, builder) in expressionMap do
-                let m = expression.Match(userAgentString)
-                if m.Success then
-                    builder (m.Groups["n"].Value.Trim())
-        })
+        member _.IsBrowser(userAgentString) = (parse userAgentString).IsEngine

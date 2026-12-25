@@ -53,9 +53,9 @@ namespace Pandacap.Controllers
 
                 var targetTime = new DateTimeOffset(targetDate, TimeSpan.Zero) - TimeSpan.FromMinutes(30);
 
-                var userAgent = userAgentStringParser.Parse(Request.Headers.UserAgent);
+                var isBrowser = userAgentStringParser.IsBrowser(Request.Headers.UserAgent);
 
-                if (!userAgent.IsBrowser && DateTimeOffset.UtcNow < targetTime)
+                if (!isBrowser && DateTimeOffset.UtcNow < targetTime)
                 {
                     Response.Headers.RetryAfter = $"{targetTime:R}";
                     return StatusCode(503);

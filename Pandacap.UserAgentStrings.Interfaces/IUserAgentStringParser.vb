@@ -1,3 +1,3 @@
 Public Interface IUserAgentStringParser
-    Function Parse(userAgentString As String) As IUserAgent
+    Function IsBrowser(userAgentString As String) As Boolean
 End Interface
