@@ -11,9 +11,10 @@ module BlueskyAppViews =
 
     let Bluesky = appView "Bluesky" "bsky.app" "bluesky.png"
     let Blacksky = appView "Blacksky" "blacksky.community" "blacksky.png"
-    let RedDwarf = appView "Red Dwarf" "reddwarf.app" "reddwarf.ico"
 
-    let All = [Bluesky; Blacksky; RedDwarf]
+    let All = [Bluesky; Blacksky]
+
+    let Hosts = [for x in All do x.host]
 
 type BlueskyProfile = {
     AvatarCID: string

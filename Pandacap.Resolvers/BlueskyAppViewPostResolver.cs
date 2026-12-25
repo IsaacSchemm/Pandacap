@@ -1,4 +1,5 @@
 ﻿using Pandacap.ATProto.HandleResolution.Interfaces;
+using Pandacap.ATProto.Models;
 using Pandacap.Resolvers.Models;
 using System.Text.RegularExpressions;
 
@@ -15,7 +16,7 @@ namespace Pandacap.Resolvers
             if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
                 return ResolverResult.None;
 
-            IEnumerable<string> hosts = ["bsky.app", "blacksky.community", "reddwarf.app"];
+            IEnumerable<string> hosts = BlueskyAppViews.Hosts;
             if (!hosts.Contains(uri.Host))
                 return ResolverResult.None;
 
