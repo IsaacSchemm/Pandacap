@@ -1,5 +1,4 @@
 ﻿@using Pandacap.Database
-@using Pandacap.Models
 @using Pandacap.UI.Badges
 @using Pandacap.UI.Elements
 @model IEnumerable<IPost>
@@ -42,7 +41,7 @@
                     : item.ExternalUrl;
 
                 var thumbnail = item.Thumbnails.FirstOrDefault();
-                <div class="col-12 mb-3 col-sm-4 col-md-3 text-center">
+                <div class="post-in-group col-12 mb-3 col-sm-4 col-md-3 text-center">
                     @if (thumbnail != null)
                     {
                         <div class="card">
@@ -86,7 +85,7 @@
             ? item.InternalUrl
             : item.ExternalUrl;
 
-        <div class="mb-3">
+        <div class="post-in-group mb-3">
             @if (item is Post myPost)
             {
                 <div class="small text-muted">
@@ -96,8 +95,8 @@
                             : myPost.Type == Post.PostType.Scraps ? "✎ scraps"
                             : myPost.Type == Post.PostType.Link ? "🔗 link"
                             : "")
-    </div>
-        }
+                </div>
+            }
             else if (item is AddressedPost addressedPost)
             {
                 foreach (var id in addressedPost.Addressing.To)

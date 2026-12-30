@@ -1,14 +1,34 @@
-﻿.row > * {
-    margin: 1em 0;
+﻿.navbar-brand {
+    font-size: 150%;
+}
+
+.navbar-toggler {
+    display: none;
+}
+
+.platform-link {
+    margin-bottom: 0.5em;
+}
+
+.small {
+    font-size: 0.875em;
+}
+
+.post-in-group {
+    display: inline-block;
+    margin: 0.5em;
 }
 
 img.feed-image {
     display: block;
-    width: 250px;
-    height: 250px;
+    width: 200px;
+    height: 200px;
+    object-fit: contain;
 }
 
 .social-icon-inline {
+    background-color: lightgray;
+    border: 0;
     width: 16px;
     height: 16px;
 }
@@ -17,11 +37,11 @@ img.feed-image {
     display: inline-block;
     padding: 0.5em 1em;
     background-color: ThreeDFace;
-    border: 1px solid ThreeDShadow;
+    border: 2px solid ThreeDShadow;
     border-top-color: ThreeDHighlight;
     border-left-color: ThreeDHighlight;
 }
 
 .post-body p {
-    margin-bottom: 0;
+    margin: 0;
 }
