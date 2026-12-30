@@ -13,13 +13,14 @@ type internal UserAgentStringParser() =
         (Regex "Chrome/[0-9.]+", true)
         (Regex "AppleWebKit/[0-9.]+", true)
         (Regex "rv:[0-9.]+.*Gecko", true)
-
-        (Regex "^(?<n>[^/,;\(\)]+)", false)
     ]
 
     interface IUserAgentStringParser with
         member _.IsBrowser(userAgentString) = Seq.head (seq {
-            for (expression, result) in expressionMap do
-                if expression.IsMatch(userAgentString) then
-                    result
+            if not (isNull userAgentString) then
+                for (expression, result) in expressionMap do
+                    if expression.IsMatch(userAgentString) then
+                        result
+
+            false
         })
